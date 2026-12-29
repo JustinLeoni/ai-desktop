@@ -18,10 +18,14 @@
     <header class="menubar">
       <div class="menubar-blur" aria-hidden="true"></div>
       <div class="menubar-left">
-        <button class="menu-apple" id="appleBtn" aria-label="Menu del sistema" title="AI Desktop">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C3.31 15.8 3.95 8.79 8.86 8.53c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.98-2.34 4.86zM12.03 8.3c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
+        <button class="menu-brand" id="appleBtn" aria-label="Menú AI Desktop" title="AI Desktop">
+          <span class="menu-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1.5" y="1.5" width="5" height="5" rx="1.5" fill="currentColor"/><rect x="9.5" y="1.5" width="5" height="5" rx="1.5" fill="currentColor" opacity=".55"/><rect x="1.5" y="9.5" width="5" height="5" rx="1.5" fill="currentColor" opacity=".55"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.5" fill="currentColor"/></svg>
+          </span>
+          <span class="menu-brand-name">AI Desktop</span>
         </button>
-        <span class="menu-app-name" id="menuAppName">Finder</span>
+        <span class="menu-sep" aria-hidden="true"></span>
+        <span class="menu-app-name" id="menuAppName">Escritorio</span>
         <nav class="menu-items" aria-label="Menu">
           <button class="menu-item" data-menu="archivo">Archivo</button>
           <button class="menu-item" data-menu="editar">Editar</button>
@@ -125,29 +129,33 @@
       </div>
     </div>
 
-    <!-- Live View Panel -->
-    <div class="live-panel hidden" id="livePanel">
-      <div class="live-panel-header">
-        <div class="live-panel-title"><span class="live-dot"></span>Vista en vivo</div>
-        <div class="live-panel-actions">
-          <button class="btn-secondary" id="livePanelCopyBtn" style="height:28px;padding:0 10px;font-size:11px;">Copiar enlace</button>
-          <button class="notes-new-btn" id="livePanelCloseBtn" aria-label="Cerrar">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="live-panel-body">
-        <div class="live-preview-wrap">
-          <div class="live-preview-label">Escritorio en vivo</div>
-          <div class="live-preview" id="livePreview">
-            <div class="live-preview-screen" id="livePreviewScreen"></div>
+    <!-- Live View Pill -->
+    <div class="live-pill hidden" id="livePanel">
+      <button class="live-pill-main" id="livePillToggle">
+        <span class="live-dot"></span>
+        <span class="live-pill-label">EN VIVO</span>
+        <span class="live-pill-action" id="livePillAction">Observando el escritorio...</span>
+      </button>
+      <div class="live-pill-expanded hidden" id="livePillExpanded">
+        <div class="live-pill-expanded-top">
+          <span style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.55);letter-spacing:.03em;text-transform:uppercase;">Actividad</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn-secondary" id="livePanelCopyBtn" style="height:26px;padding:0 10px;font-size:11px;">Copiar enlace</button>
+            <button class="notes-new-btn" id="livePanelCloseBtn" aria-label="Detener" title="Detener">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
           </div>
         </div>
-        <div class="live-log-wrap">
-          <div class="live-preview-label">Actividad de la IA</div>
-          <div class="live-log" id="liveLog"></div>
-        </div>
+        <div class="live-log" id="liveLog"></div>
       </div>
+    </div>
+
+    <!-- Ghost cursor -->
+    <div class="ghost-cursor hidden" id="ghostCursor" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+        <path d="M5 3l11 10-5.2.8L8.5 20 5 3z" fill="rgba(120,170,255,0.95)" stroke="rgba(255,255,255,0.9)" stroke-width="1.2" stroke-linejoin="round"/>
+      </svg>
+      <span class="ghost-cursor-label" id="ghostCursorLabel">IA</span>
     </div>
 
     <!-- Control Center -->

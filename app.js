@@ -23,8 +23,20 @@
   };
 
   // ---------- Version / Updates ----------
-  const DESKTOP_VERSION = '1.3.1';
+  const DESKTOP_VERSION = '1.4.0';
   const UPDATES = [
+    {
+      version: '1.4.0',
+      date: '2026-03-29',
+      title: 'Identidad propia de AI Desktop',
+      changes: [
+        'Nueva identidad: sin Apple/Finder/Safari, ahora AI Desktop con nombres propios (Archivos, Navegador, Correo, Apps).',
+        'Fondo neutro oscuro y estilo visual más propio.',
+        'Vista en vivo como píldora flotante con actividad y cursor fantasma.',
+        'Ventanas más finas, estado inactivo atenuado y animación suave (180ms).',
+        'Dock con magnificación y mejor jerarquía tipográfica.'
+      ]
+    },
     {
       version: '1.3.1',
       date: '2026-03-29',
@@ -293,6 +305,8 @@
 
   // ---------- Wallpapers ----------
   const WALLPAPERS = [
+    { id: 'graphite-dark', name: 'Grafito', type: 'gradient',
+      value: 'radial-gradient(ellipse 900px 520px at 50% -10%, rgba(255,255,255,0.06), transparent 60%), radial-gradient(ellipse 700px 420px at 80% 80%, rgba(255,255,255,0.03), transparent 60%), linear-gradient(180deg, #141518 0%, #0f1012 45%, #0b0c0e 100%)' },
     { id: 'aurora', name: 'Aurora', type: 'gradient',
       value: 'radial-gradient(ellipse 900px 500px at 15% 20%, rgba(120,255,214,0.35), transparent 60%), radial-gradient(ellipse 700px 500px at 80% 20%, rgba(120,140,255,0.35), transparent 60%), radial-gradient(ellipse 900px 600px at 60% 85%, rgba(0,180,255,0.25), transparent 60%), linear-gradient(135deg, #07131f 0%, #102a43 35%, #1a3a5c 60%, #0f3d3e 100%)' },
     { id: 'sunset', name: 'Atardecer', type: 'gradient',
@@ -362,17 +376,17 @@
 
   // ---------- App Registry ----------
   const APPS = {
-    finder:    { id:'finder',    name:'Finder',          icon: 'finder',    defaultW: 760, defaultH: 460 },
-    safari:    { id:'safari',    name:'Safari',          icon: 'safari',    defaultW: 980, defaultH: 620 },
+    finder:    { id:'finder',    name:'Archivos',        icon: 'finder',    defaultW: 860, defaultH: 520 },
+    safari:    { id:'safari',    name:'Navegador',       icon: 'safari',    defaultW: 980, defaultH: 640 },
     notes:     { id:'notes',     name:'Notas',           icon: 'notes',     defaultW: 680, defaultH: 480 },
     terminal:  { id:'terminal',  name:'Terminal',        icon: 'terminal',  defaultW: 1100, defaultH: 700 },
     settings:  { id:'settings',  name:'Ajustes',         icon: 'settings',  defaultW: 920, defaultH: 620 },
     photos:    { id:'photos',    name:'Fotos',           icon: 'photos',    defaultW: 860, defaultH: 560 },
-    mail:      { id:'mail',      name:'Mail',            icon: 'mail',      defaultW: 980, defaultH: 620 },
+    mail:      { id:'mail',      name:'Correo',          icon: 'mail',      defaultW: 980, defaultH: 620 },
     activity:  { id:'activity',  name:'Actividad',       icon: 'activity',  defaultW: 760, defaultH: 520 },
-    about:     { id:'about',     name:'Sobre este Mac',  icon: 'finder',    defaultW: 420, defaultH: 460 },
+    about:     { id:'about',     name:'Sobre AI Desktop',icon: 'finder',    defaultW: 440, defaultH: 480 },
     trash:     { id:'trash',     name:'Papelera',        icon: 'trash',     defaultW: 560, defaultH: 360 },
-    launchpad: { id:'launchpad', name:'Launchpad',       icon: 'launchpad', defaultW: 900, defaultH: 640 }
+    launchpad: { id:'launchpad', name:'Apps',            icon: 'launchpad', defaultW: 980, defaultH: 680 }
   };
 
   // ---------- Installed Apps (dinámicas) ----------
@@ -496,7 +510,7 @@
       if (isActive) w.style.zIndex = ++zCounter;
     });
     const win = id ? windows.get(id) : null;
-    const appName = win ? (APPS[win.appId]?.name || 'Finder') : 'Finder';
+    const appName = win ? (APPS[win.appId]?.name || 'Escritorio') : 'Escritorio';
     const label = $('#menuAppName');
     if (label) label.textContent = appName;
     renderDock();
@@ -590,7 +604,7 @@
         } else {
           activeWindowId = null;
           const label = $('#menuAppName');
-          if (label) label.textContent = 'Finder';
+          if (label) label.textContent = 'Escritorio';
           renderDock();
         }
       } else {
@@ -612,7 +626,7 @@
       setActiveWindow(top.dataset.winId);
     } else {
       activeWindowId = null;
-      $('#menuAppName').textContent = 'Finder';
+      $('#menuAppName').textContent = 'Escritorio';
       renderDock();
     }
   }
@@ -757,7 +771,7 @@
     }).join('');
     return '<div class="launchpad-app">' +
       '<div class="launchpad-top">' +
-        '<div class="launchpad-title">Launchpad</div>' +
+        '<div class="launchpad-title">Apps</div>' +
         '<input class="launchpad-search" id="lpSearch" type="text" placeholder="Buscar app..." />' +
       '</div>' +
       '<div class="launchpad-grid" id="lpGrid">' + cards + '</div>' +
@@ -1204,7 +1218,7 @@
         '</div>' +
 
         '<div data-settings-panel="about" style="display:none;">' +
-          '<h1 class="settings-heading">Sobre este Mac</h1>' +
+          '<h1 class="settings-heading">Sobre AI Desktop</h1>' +
           '<p class="settings-sub">AI Desktop: un escritorio web ligero para asistentes con computadora propia.</p>' +
           '<div style="padding:20px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);max-width:560px;">' +
             '<div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;">' +
@@ -1742,8 +1756,8 @@
       '</div>' +
       '<div class="browser-frame-wrap">' +
         '<div class="browser-home" id="browserHome">' +
-          '<h2>Safari</h2>' +
-          '<p>Un navegador simple para tu escritorio. Escribe una URL arriba para navegar.</p>' +
+          '<h2>Navegador</h2>' +
+          '<p>Navega por la web desde tu escritorio.</p>' +
           '<input class="browser-home-search" id="browserHomeSearch" type="text" placeholder="Buscar o escribir URL..." />' +
           '<div class="browser-suggestions">' +
             '<button class="browser-suggest" data-browser-link="https://es.wikipedia.org">Wikipedia</button>' +
@@ -1912,7 +1926,7 @@
     return '<div class="mail-app">' +
       '<div class="mail-sidebar">' +
         '<div class="mail-sidebar-top">' +
-          '<div style="font-size:13px;font-weight:700;color:#fff;">Mail</div>' +
+          '<div style="font-size:13px;font-weight:700;color:#fff;">Correo</div>' +
           '<button class="notes-new-btn" id="mailComposeBtn_' + winId + '" title="Nuevo mensaje" aria-label="Nuevo mensaje">' +
             '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
           '</button>' +
@@ -2059,9 +2073,9 @@
 
   // ---------- Dock ----------
   const DEFAULT_DOCK_APPS = [
-    { id: 'finder',    name: 'Finder' },
-    { id: 'launchpad', name: 'Launchpad' },
-    { id: 'safari',    name: 'Safari' },
+    { id: 'finder',    name: 'Archivos' },
+    { id: 'launchpad', name: 'Apps' },
+    { id: 'safari',    name: 'Navegador' },
     { id: 'notes',     name: 'Notas' },
     { id: 'photos',    name: 'Fotos' },
     { id: 'activity',  name: 'Actividad' },
@@ -2147,6 +2161,29 @@
     document.getElementById('dockContextMenu')?.remove();
   }
 
+  function bindDockMagnification() {
+    const dock = $('#dock');
+    if (!dock) return;
+    const maxScale = 1.18;
+    const range = 110;
+    const baseLift = 0;
+    function apply(clientX) {
+      const items = $('.dock-item', dock);
+      items.forEach(item => {
+        const r = item.getBoundingClientRect();
+        const center = r.left + r.width / 2;
+        const dist = Math.abs(clientX - center);
+        const t = Math.max(0, 1 - dist / range);
+        const scale = 1 + (maxScale - 1) * Math.pow(t, 1.8);
+        const lift = -10 * t;
+        item.style.transform = `translateY(${lift}px) scale(${scale})`;
+      });
+    }
+    function reset() { $('.dock-item', dock).forEach(item => { item.style.transform = ''; }); }
+    dock.addEventListener('mousemove', (e) => apply(e.clientX));
+    dock.addEventListener('mouseleave', reset);
+  }
+
   function bindDock() {
     const dock = $('#dock');
     dock.addEventListener('click', (e) => {
@@ -2177,8 +2214,8 @@
 
   // ---------- Desktop Icons ----------
   const DESKTOP_ICONS = [
-    { id: 'hd',       name: 'AI Disk',   icon: 'hd',     action: () => openApp('finder') },
-    { id: 'safari',   name: 'Safari',    icon: 'safari', action: () => openApp('safari') },
+    { id: 'hd',       name: 'Este equipo', icon: 'hd',   action: () => openApp('finder') },
+    { id: 'safari',   name: 'Navegador', icon: 'safari', action: () => openApp('safari') },
     { id: 'notes',    name: 'Notas',     icon: 'notes',  action: () => openApp('notes') },
     { id: 'terminal', name: 'Terminal',  icon: 'terminal', action: () => openApp('terminal') },
     { id: 'settings', name: 'Ajustes',   icon: 'settings', action: () => openApp('settings') }
@@ -2385,13 +2422,13 @@
   function renderSpotlightResults(query) {
     const q = (query || '').trim().toLowerCase();
     const items = [
-      { name: 'Finder', desc: 'App', icon: ICONS.finder, action: () => openApp('finder') },
-      { name: 'Safari', desc: 'App', icon: ICONS.safari, action: () => openApp('safari') },
+      { name: 'Archivos', desc: 'App', icon: ICONS.finder, action: () => openApp('finder') },
+      { name: 'Navegador', desc: 'App', icon: ICONS.safari, action: () => openApp('safari') },
       { name: 'Notas', desc: 'App', icon: ICONS.notes, action: () => openApp('notes') },
       { name: 'Terminal', desc: 'App', icon: ICONS.terminal, action: () => openApp('terminal') },
       { name: 'Ajustes', desc: 'App', icon: ICONS.settings, action: () => openApp('settings') },
       { name: 'Fotos', desc: 'App', icon: ICONS.photos, action: () => openApp('photos') },
-      { name: 'Mail', desc: 'App', icon: ICONS.mail, action: () => openApp('mail') },
+      { name: 'Correo', desc: 'App', icon: ICONS.mail, action: () => openApp('mail') },
       { name: 'Actividad', desc: 'App', icon: ICONS.activity, action: () => openApp('activity') },
       { name: 'Cambiar fondo de pantalla', desc: 'Acción', icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><path d="m21 15-4.8-4.8a1 1 0 0 0-1.4 0L5 20"/></svg>', action: () => handleAction('change-wallpaper') },
       { name: 'Sobre AI Desktop', desc: 'Acción', icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>', action: () => openApp('about') }
@@ -2491,6 +2528,8 @@
     if (reason) liveState.reason = reason;
     $('#liveIndicator')?.classList.remove('hidden');
     $('#livePanel')?.classList.remove('hidden');
+    $('#livePillExpanded')?.classList.add('hidden');
+    showGhostCursor('Observando...');
     logLiveAction('Vista en vivo iniciada. ' + (liveState.reason || ''));
     startLivePreview();
     broadcastLiveState();
@@ -2499,6 +2538,7 @@
     liveState.active = false;
     $('#liveIndicator')?.classList.add('hidden');
     $('#livePanel')?.classList.add('hidden');
+    hideGhostCursor();
     stopLivePreview();
     broadcastLiveState();
   }
@@ -2512,61 +2552,67 @@
   function renderLiveLog() {
     const el = $('#liveLog');
     if (!el) return;
-    el.innerHTML = liveState.log.slice().reverse().slice(0, 20).map(i => {
+    const last = liveState.log[liveState.log.length - 1];
+    const pillAction = $('#livePillAction');
+    if (pillAction && last) pillAction.textContent = last.text;
+    if (last) moveGhostCursorForAction(last.text);
+    el.innerHTML = liveState.log.slice().reverse().slice(0, 12).map(i => {
       const d = new Date(i.time);
       const t = (d.getHours()%12||12) + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
       return '<div class="live-log-item"><span class="time">' + t + '</span>' + escapeHtml(i.text) + '</div>';
     }).join('') || '<div class="live-log-item">Sin actividad todavía.</div>';
   }
 
+  function showGhostCursor(label) {
+    const c = $('#ghostCursor');
+    if (!c) return;
+    c.classList.remove('hidden');
+    const l = $('#ghostCursorLabel');
+    if (l) l.textContent = label || 'IA';
+    c.style.left = '50%';
+    c.style.top = '45%';
+  }
+  function hideGhostCursor() { $('#ghostCursor')?.classList.add('hidden'); }
+  function moveGhostCursorForAction(text) {
+    if (!liveState.active) return;
+    const c = $('#ghostCursor');
+    if (!c) return;
+    c.classList.remove('hidden');
+    const l = $('#ghostCursorLabel');
+    const t = String(text || '');
+    if (l) l.textContent = t.length > 28 ? t.slice(0,28) + '…' : t;
+    // Move cursor to a relevant area based on action
+    const area = $('#desktopArea')?.getBoundingClientRect();
+    if (!area) return;
+    let x = area.width * (0.25 + Math.random() * 0.45);
+    let y = area.height * (0.2 + Math.random() * 0.45);
+    if (/ajuste|setting|tema|fondo|wallpaper|accent/i.test(t)) { x = area.width*0.45; y = area.height*0.35; }
+    else if (/nota|note/i.test(t)) { x = area.width*0.55; y = area.height*0.35; }
+    else if (/terminal|comando|shell/i.test(t)) { x = area.width*0.5; y = area.height*0.55; }
+    else if (/instal|app/i.test(t)) { x = area.width*0.5; y = area.height*0.45; }
+    else if (/dock|icon/i.test(t)) { x = area.width*0.5; y = area.height*0.85; }
+    c.style.left = Math.max(20, Math.min(area.width-120, x)) + 'px';
+    c.style.top = Math.max(20, Math.min(area.height-140, y)) + 'px';
+  }
+
   function startLivePreview() {
     stopLivePreview();
-    updateLivePreview();
-    liveState.timer = setInterval(updateLivePreview, 1500);
+    broadcastLiveState();
+    liveState.timer = setInterval(broadcastLiveState, 2000);
   }
   function stopLivePreview() { if (liveState.timer) { clearInterval(liveState.timer); liveState.timer = null; } }
-
-  async function updateLivePreview() {
-    if (!liveState.active) return;
-    const screen = $('#livePreviewScreen');
-    if (!screen) return;
-    // Simple real-time state preview (lightweight, no external libs)
-    const wins = Array.from(windows.values());
-    const active = activeWindowId ? windows.get(activeWindowId) : null;
-    const activeName = active ? (APPS[active.appId]?.name || active.appId) : 'Escritorio';
-    const winList = wins.map(w => {
-      const name = APPS[w.appId]?.name || w.appId;
-      const isA = activeWindowId === w.id;
-      return '<div style="padding:6px 8px;border-radius:8px;margin-bottom:6px;background:' + (isA?'rgba(79,140,255,0.28)':'rgba(255,255,255,0.06)') + ';border:1px solid ' + (isA?'rgba(79,140,255,0.35)':'rgba(255,255,255,0.06)') + ';font-size:10px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (w.minimized?'(min) ':'') + escapeHtml(name) + '</div>';
-    }).join('');
-    screen.innerHTML = '<div style="width:100%;height:100%;padding:10px;background:linear-gradient(135deg,#1a2540,#2a1f4a);display:flex;flex-direction:column;">' +
-      '<div style="height:16px;border-radius:6px;background:rgba(255,255,255,0.14);margin-bottom:10px;display:flex;align-items:center;padding:0 6px;font-size:7px;color:rgba(255,255,255,0.8);justify-content:space-between;"><span>AI Desktop</span><span>' + escapeHtml(activeName) + '</span></div>' +
-      '<div style="flex:1;display:flex;gap:8px;min-height:0;">' +
-        '<div style="flex:1;border-radius:8px;background:rgba(0,0,0,0.18);border:1px solid rgba(255,255,255,0.08);padding:8px;overflow:hidden;">' +
-          '<div style="font-size:8px;color:rgba(255,255,255,0.45);margin-bottom:6px;">VENTANAS</div>' +
-          (winList || '<div style="font-size:10px;color:rgba(255,255,255,0.4);">Sin ventanas</div>') +
-        '</div>' +
-        '<div style="width:42%;border-radius:8px;background:rgba(0,0,0,0.18);border:1px solid rgba(255,255,255,0.08);padding:8px;">' +
-          '<div style="font-size:8px;color:rgba(255,255,255,0.45);margin-bottom:6px;">ESTADO</div>' +
-          '<div style="font-size:9px;color:rgba(255,255,255,0.8);line-height:1.7;">App: ' + escapeHtml(activeName) + '<br>Ventanas: ' + wins.length + '<br>En vivo: sí</div>' +
-        '</div>' +
-      '</div>' +
-      '<div style="height:18px;margin-top:8px;border-radius:8px;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;gap:6px;">' +
-        '<span style="width:10px;height:10px;border-radius:3px;background:#4f8cff;display:inline-block;"></span>' +
-        '<span style="width:10px;height:10px;border-radius:3px;background:#7c8cff;display:inline-block;"></span>' +
-        '<span style="width:10px;height:10px;border-radius:3px;background:#34c759;display:inline-block;"></span>' +
-      '</div>' +
-    '</div>';
-    broadcastLiveState();
-  }
 
   function bindLiveViewUI() {
     $('#liveIndicator')?.addEventListener('click', () => {
       const panel = $('#livePanel');
       if (panel) panel.classList.toggle('hidden');
     });
-    $('#livePanelCloseBtn')?.addEventListener('click', () => stopLiveView());
-    $('#livePanelCopyBtn')?.addEventListener('click', async () => {
+    $('#livePillToggle')?.addEventListener('click', () => {
+      $('#livePillExpanded')?.classList.toggle('hidden');
+    });
+    $('#livePanelCloseBtn')?.addEventListener('click', (e) => { e.stopPropagation(); stopLiveView(); });
+    $('#livePanelCopyBtn')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
       const url = location.origin + location.pathname + '#live';
       try { await navigator.clipboard.writeText(url); logLiveAction('Enlace de vista en vivo copiado.'); }
       catch { prompt('Copia este enlace:', url); }
@@ -2613,7 +2659,7 @@
       archivo: [
         { label: 'Nueva nota', action: () => { openApp('notes'); setTimeout(()=>createNewNote(), 60); } },
         { label: 'Nueva ventana Terminal', action: () => openApp('terminal') },
-        { label: 'Abrir Finder', action: () => openApp('finder') },
+        { label: 'Abrir Archivos', action: () => openApp('finder') },
         { sep: true },
         { label: 'Cerrar ventana', kbd: '⌘W', action: () => { if (activeWindowId) closeWindow(activeWindowId); } }
       ],
@@ -2630,8 +2676,8 @@
       ],
       ir: [
         { label: 'Escritorio', action: () => { $$('.window').forEach(w=> { if(!w.classList.contains('minimized')) minimizeWindow(w.dataset.winId); }); } },
-        { label: 'Finder', action: () => openApp('finder') },
-        { label: 'Safari', action: () => openApp('safari') },
+        { label: 'Archivos', action: () => openApp('finder') },
+        { label: 'Navegador', action: () => openApp('safari') },
         { label: 'Notas', action: () => openApp('notes') },
         { label: 'Terminal', action: () => openApp('terminal') },
         { label: 'Ajustes', action: () => openApp('settings') }
@@ -2717,6 +2763,7 @@
     renderDesktopIcons();
     renderDock();
     bindDock();
+    bindDockMagnification();
     bindDesktopIcons();
     bindContextMenu();
     bindSpotlight();
