@@ -23,8 +23,21 @@
   };
 
   // ---------- Version / Updates ----------
-  const DESKTOP_VERSION = '1.1.0';
+  const DESKTOP_VERSION = '1.2.0';
   const UPDATES = [
+    {
+      version: '1.2.0',
+      date: '2026-03-29',
+      title: 'Vista en vivo, correcciones e iconos',
+      changes: [
+        'Corrección: se arreglaron selectores que rompían menús y Ajustes.',
+        'Vista en vivo: la IA puede pedir permiso para mostrar su escritorio en tiempo real.',
+        'Iconos mejorados y menús contextuales (dock/escritorio) para quitar o crear elementos.',
+        'Dock editable: quitar apps del dock y agregar apps instaladas.',
+        'Guía integrada para IA (cómo usar el escritorio y la API).',
+        'Terminal mejorada con más comandos funcionales.'
+      ]
+    },
     {
       version: '1.1.0',
       date: '2026-03-28',
@@ -302,6 +315,7 @@
       apply();
     }
     store.set('aiDesktop.wallpaper', wallpaper);
+    logLiveAction('Cambió el fondo de pantalla');
     $$('.wallpaper-card').forEach(card => {
       card.classList.toggle('active', card.dataset.wallId === wallpaper.id);
     });
@@ -406,6 +420,7 @@
     renderDock();
     renderDesktopIcons();
     refreshLaunchpadIfOpen();
+    logLiveAction('Instaló la app ' + name);
     return { ok: true, app };
   }
   function uninstallApp(id) {
@@ -425,6 +440,7 @@
     renderDock();
     renderDesktopIcons();
     refreshLaunchpadIfOpen();
+    logLiveAction('Desinstaló una app (' + id + ')');
     return { ok: true };
   }
   function getInstalledApps() { return loadInstalledApps(); }
@@ -467,7 +483,7 @@
   function openApp(appId, opts) {
     opts = opts || {};
     // singleton for most apps (except notes can open fresh? keep singleton simple)
-    const singleton = ['finder','safari','settings','photos','terminal','mail','music','about','trash'];
+    const singleton = ['finder','safari','settings','photos','terminal','mail','activity','about','trash','launchpad'];
     if (singleton.includes(appId)) {
       for (const [id, st] of windows.entries()) {
         if (st.appId === appId) {
@@ -526,6 +542,7 @@
     hydrateApp(appId, id, opts);
     setActiveWindow(id);
     renderDock();
+    logLiveAction('Abrió ' + (APPS[appId]?.name || appId));
     requestAnimationFrame(() => { el.classList.remove('opening'); });
     return id;
   }
@@ -533,6 +550,8 @@
   function closeWindow(id) {
     const el = getWindowEl(id);
     if (!el) return;
+    const stw = windows.get(id);
+    if (stw) logLiveAction('Cerró ' + (APPS[stw.appId]?.name || stw.appId));
     el.classList.add('closing');
     setTimeout(() => {
       el.remove();
@@ -807,7 +826,7 @@
     }
     // icon size
     const iconPx = uiState.iconSize === 'small' ? '46px' : uiState.iconSize === 'large' ? '68px' : '58px';
-    $('.desktop-icon .icon-img').forEach(el => { el.style.width = iconPx; el.style.height = iconPx; });
+    $$('.desktop-icon .icon-img').forEach(el => { el.style.width = iconPx; el.style.height = iconPx; });
     // transparency
     document.body.classList.toggle('reduce-transparency', !!uiState.reduceTransparency);
     // desktop icons visibility
@@ -887,8 +906,8 @@
   }
 
   function switchSettingsTab(name) {
-    $('.settings-nav-item').forEach(t => t.classList.toggle('active', t.dataset.settingsTab === name));
-    $('[data-settings-panel]').forEach(p => p.style.display = (p.dataset.settingsPanel === name) ? '' : 'none');
+    $$('.settings-nav-item').forEach(t => t.classList.toggle('active', t.dataset.settingsTab === name));
+    $$('[data-settings-panel]').forEach(p => p.style.display = (p.dataset.settingsPanel === name) ? '' : 'none');
   }
 
   // Settings
@@ -991,6 +1010,7 @@
         '<button class="settings-nav-item" data-settings-tab="apps"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg></span><span>Apps</span></button>' +
         '<button class="settings-nav-item" data-settings-tab="storage"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5C4 5.6 7.6 4 12 4s8 1.6 8 3.5S16.4 11 12 11 4 9.4 4 7.5Z"/><path d="M4 7.5V12c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V7.5"/><path d="M4 12v4.5c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V12"/></svg></span><span>Almacenamiento</span></button>' +
         '<button class="settings-nav-item" data-settings-tab="updates"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M5 17h14"/></svg></span><span>Actualización</span></button>' +
+        '<button class="settings-nav-item" data-settings-tab="guide"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg></span><span>Guía para IA</span></button>' +
         '<button class="settings-nav-item" data-settings-tab="about"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></span><span>Sobre este Mac</span></button>' +
       '</aside>' +
       '<div class="settings-main">' +
@@ -1134,6 +1154,27 @@
           '</div>' +
           '<div class="settings-section-label">Historial de actualizaciones</div>' +
           '<div id="updatesList" style="display:flex;flex-direction:column;gap:10px;">' + renderUpdatesList() + '</div>' +
+        '</div>' +
+
+        '<div data-settings-panel="guide" style="display:none;">' +
+          '<h1 class="settings-heading">Guía para IA</h1>' +
+          '<p class="settings-sub">Cómo usar el escritorio y qué hace cada cosa. Esta interfaz es solo visual (no cambia apps del sistema).</p>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">' +
+            '<div class="settings-group" style="padding:16px;"><div style="font-weight:700;color:#fff;margin-bottom:6px;">Dock</div><div style="font-size:12px;color:rgba(255,255,255,0.68);line-height:1.7;">Abre apps. Clic derecho: quitar del dock, desinstalar (apps instaladas), restaurar dock.</div></div>' +
+            '<div class="settings-group" style="padding:16px;"><div style="font-weight:700;color:#fff;margin-bottom:6px;">Escritorio</div><div style="font-size:12px;color:rgba(255,255,255,0.68);line-height:1.7;">Clic derecho en vacío: cambiar fondo, nueva nota, instalar app, terminal. Clic derecho en icono: abrir/quitar.</div></div>' +
+            '<div class="settings-group" style="padding:16px;"><div style="font-weight:700;color:#fff;margin-bottom:6px;">Notas</div><div style="font-size:12px;color:rgba(255,255,255,0.68);line-height:1.7;">Crear, editar y eliminar notas múltiples. Se guardan automáticamente.</div></div>' +
+            '<div class="settings-group" style="padding:16px;"><div style="font-weight:700;color:#fff;margin-bottom:6px;">Mail</div><div style="font-size:12px;color:rgba(255,255,255,0.68);line-height:1.7;">Bandeja local para conectores y mensajes de la IA. Puedes agregar conectores y mensajes.</div></div>' +
+            '<div class="settings-group" style="padding:16px;"><div style="font-weight:700;color:#fff;margin-bottom:6px;">Actividad</div><div style="font-size:12px;color:rgba(255,255,255,0.68);line-height:1.7;">Muestra ventanas abiertas, apps instaladas, notas y almacenamiento.</div></div>' +
+            '<div class="settings-group" style="padding:16px;"><div style="font-weight:700;color:#fff;margin-bottom:6px;">Vista en vivo</div><div style="font-size:12px;color:rgba(255,255,255,0.68);line-height:1.7;">La IA puede pedir permiso para mostrar el proceso en tiempo real. Usa <code style="color:#fff;">AIDesktop.requestLiveView("motivo")</code>.</div></div>' +
+          '</div>' +
+          '<div style="margin-top:16px;padding:18px;border-radius:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);">' +
+            '<div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:10px;">Comandos rápidos (API)</div>' +
+            '<pre style="margin:0;white-space:pre-wrap;font-size:12px;line-height:1.8;color:rgba(255,255,255,0.82);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">AIDesktop.requestLiveView("Voy a hacer X")\nAIDesktop.logAction("Paso actual...")\nAIDesktop.installApp({ name:"ChatGPT", url:"https://chatgpt.com" })\nAIDesktop.createNote("Texto")\nAIDesktop.setTheme("tahoe")\nAIDesktop.setWallpaper("https://...")\nAIDesktop.getState()</pre>' +
+          '</div>' +
+          '<div style="margin-top:14px;padding:16px;border-radius:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);">' +
+            '<div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:10px;">Terminal</div>' +
+            '<div style="font-size:12px;color:rgba(255,255,255,0.72);line-height:1.8;">Comandos: <code style="color:#fff;">help</code>, <code style="color:#fff;">open &lt;app&gt;</code>, <code style="color:#fff;">apps</code>, <code style="color:#fff;">install &lt;nombre&gt; &lt;url&gt;</code>, <code style="color:#fff;">uninstall &lt;id&gt;</code>, <code style="color:#fff;">notes</code>, <code style="color:#fff;">note &lt;texto&gt;</code>, <code style="color:#fff;">theme &lt;nombre&gt;</code>, <code style="color:#fff;">wallpaper &lt;url&gt;</code>, <code style="color:#fff;">ls</code>, <code style="color:#fff;">pwd</code>, <code style="color:#fff;">date</code>, <code style="color:#fff;">clear</code>.</div>' +
+          '</div>' +
         '</div>' +
 
         '<div data-settings-panel="about" style="display:none;">' +
@@ -1489,6 +1530,17 @@
     if (!input || !out) return;
     const history = [];
     let histIdx = -1;
+    const termState = {
+      cwd: '/home/ai',
+      fs: {
+        '/home/ai': ['Desktop/', 'Documents/', 'Downloads/', 'Notes.txt', 'Projects/', 'about.txt'],
+        '/home/ai/Desktop': [],
+        '/home/ai/Documents': [],
+        '/home/ai/Downloads': [],
+        '/home/ai/Projects': []
+      },
+      files: { '/home/ai/about.txt': 'AI Desktop ' + DESKTOP_VERSION }
+    };
 
     const print = (html) => { out.insertAdjacentHTML('beforeend', html); wrap.scrollTop = wrap.scrollHeight; };
     const run = (cmdRaw) => {
@@ -1499,44 +1551,108 @@
       const parts = cmd.split(/\s+/);
       const c = parts[0].toLowerCase();
       let response = '';
-      if (c === 'help') response = 'Comandos: help, about, whoami, date, echo, ls, pwd, uname, clear, open <app>, apps, install <nombre> <url>, uninstall <id>';
-      else if (c === 'about') response = 'AI Desktop v1.0 — escritorio web para asistentes de IA (macOS/Linux).';
-      else if (c === 'whoami') response = 'ai-assistant';
+      const arg1 = parts[1] || '';
+      const rest = parts.slice(1).join(' ');
+      if (c === 'help') response = [
+        'Comandos disponibles:',
+        '  help                         Ver ayuda',
+        '  open <app>                   Abrir app',
+        '  apps                         Listar apps',
+        '  install <nombre> <url>       Instalar app web',
+        '  uninstall <id>               Desinstalar app',
+        '  notes                        Listar notas',
+        '  note <texto>                 Crear nota',
+        '  theme <nombre>               Tema (tahoe|sunset|graphite|monterey|sonoma|midnight)',
+        '  wallpaper <url>              Cambiar fondo',
+        '  accent <#hex>                Cambiar acento',
+        '  ls [ruta]                    Listar archivos',
+        '  pwd                          Ruta actual',
+        '  cd <ruta>                    Cambiar directorio',
+        '  cat <archivo>                Ver archivo',
+        '  touch <archivo>              Crear archivo',
+        '  mkdir <carpeta>              Crear carpeta',
+        '  rm <archivo>                 Eliminar archivo',
+        '  whoami / date / uname        Sistema',
+        '  neofetch                     Resumen',
+        '  history                      Historial',
+        '  clear                        Limpiar',
+        '  echo <texto>                 Imprimir'
+      ].join('\n');
+      else if (c === 'about') response = 'AI Desktop ' + DESKTOP_VERSION + ' — interfaz de escritorio para IA (macOS/Linux).';
+      else if (c === 'whoami') response = 'ai';
       else if (c === 'date') response = new Date().toString();
-      else if (c === 'pwd') response = '/home/ai/Desktop';
-      else if (c === 'ls') response = 'Desktop  Documents  Downloads  Notes.txt  Projects' + (loadInstalledApps().length ? '  Apps/' : '');
-      else if (c === 'uname') response = 'AI-Desktop WebOS 1.0 (' + navigator.platform + ')';
+      else if (c === 'pwd') response = termState.cwd;
+      else if (c === 'cd') {
+        const target = arg1 || '/home/ai';
+        if (target === '~') termState.cwd = '/home/ai';
+        else if (target === '..') { const p = termState.cwd.split('/').filter(Boolean); p.pop(); termState.cwd = '/' + p.join('/') || '/'; }
+        else if (target.startsWith('/')) termState.cwd = target;
+        else termState.cwd = (termState.cwd.replace(/\/$/,'') + '/' + target);
+        response = '';
+      }
+      else if (c === 'ls') {
+        const dir = termState.fs[termState.cwd] || termState.fs['/home/ai'] || [];
+        response = dir.length ? dir.join('  ') : '(vacío)';
+      }
+      else if (c === 'cat') {
+        if (!arg1) response = 'Uso: cat <archivo>';
+        else if (arg1.toLowerCase() === 'notes.txt') response = loadNotes().map(n=>'- '+n.title).join('\n') || '(sin notas)';
+        else if (arg1 === 'about.txt') response = 'AI Desktop ' + DESKTOP_VERSION;
+        else response = termState.files[termState.cwd + '/' + arg1] ?? ('cat: ' + arg1 + ': No existe el archivo');
+      }
+      else if (c === 'touch') {
+        if (!arg1) response = 'Uso: touch <archivo>';
+        else { const dir = termState.fs[termState.cwd] || (termState.fs[termState.cwd]=[]); if(!dir.includes(arg1)) dir.push(arg1); termState.files[termState.cwd + '/' + arg1] = termState.files[termState.cwd + '/' + arg1] || ''; response = ''; }
+      }
+      else if (c === 'mkdir') {
+        if (!arg1) response = 'Uso: mkdir <carpeta>';
+        else { const dir = termState.fs[termState.cwd] || (termState.fs[termState.cwd]=[]); const n = arg1.replace(/\/$/,'') + '/'; if(!dir.includes(n)) dir.push(n); const p = termState.cwd.replace(/\/$/,'') + '/' + arg1.replace(/\/$/,''); termState.fs[p] = termState.fs[p] || []; response = ''; }
+      }
+      else if (c === 'rm') {
+        if (!arg1) response = 'Uso: rm <archivo>';
+        else { const dir = termState.fs[termState.cwd] || []; termState.fs[termState.cwd] = dir.filter(x=>x!==arg1); delete termState.files[termState.cwd + '/' + arg1]; response = ''; }
+      }
+      else if (c === 'uname') response = arg1 === '-a' ? 'AI-Desktop ' + DESKTOP_VERSION + ' Web ' + navigator.platform : 'AI-Desktop';
       else if (c === 'echo') response = parts.slice(1).join(' ');
+      else if (c === 'history') response = history.slice().reverse().map((h,i)=> '  ' + (i+1) + '  ' + h).join('\n') || '(vacío)';
+      else if (c === 'neofetch') {
+        response = [
+          'ai@desktop',
+          '-----------',
+          'OS: AI Desktop ' + DESKTOP_VERSION,
+          'Host: Web Desktop (macOS/Linux)',
+          'Shell: ai-term',
+          'Apps: ' + Object.keys(APPS).length,
+          'Notes: ' + loadNotes().length,
+          'Windows: ' + windows.size,
+          'Live: ' + (liveState.active ? 'activo' : 'inactivo')
+        ].join('\n');
+      }
       else if (c === 'clear') { out.innerHTML = ''; return; }
       else if (c === 'apps') {
         const list = Object.values(APPS).filter(a => a.id !== 'about');
         response = list.map(a => (a.isCustom ? '* ' : '- ') + a.id + '  (' + a.name + ')' + (a.url ? '  ' + a.url : '')).join('\n');
       }
       else if (c === 'install') {
-        const name = parts[1];
-        const url = parts[2] || '';
-        if (!name) { response = 'Uso: install <nombre> <url>  (ej: install ChatGPT https://chatgpt.com)'; }
-        else {
-          const res = installApp({ name, url });
-          response = res.ok ? ('App instalada: ' + res.app.name + ' (id: ' + res.app.id + ')') : (res.error || 'Error al instalar');
-        }
+        if (!arg1) response = 'Uso: install <nombre> <url>';
+        else { const res = installApp({ name: arg1, url: parts[2] || '' }); response = res.ok ? ('App instalada: ' + res.app.name + ' (id: ' + res.app.id + ')') : (res.error || 'Error'); }
       }
       else if (c === 'uninstall') {
-        const id = parts[1];
-        if (!id) response = 'Uso: uninstall <id>';
-        else { const res = uninstallApp(id); response = res.ok ? 'App desinstalada: ' + id : 'No se pudo desinstalar'; }
+        if (!arg1) response = 'Uso: uninstall <id>';
+        else { const res = uninstallApp(arg1); response = res.ok ? 'App desinstalada: ' + arg1 : 'No se pudo desinstalar'; }
       }
+      else if (c === 'notes') { response = loadNotes().map((n,i)=>(i+1)+'. '+n.title).join('\n') || '(sin notas)'; }
+      else if (c === 'note') { if (!rest) response = 'Uso: note <texto>'; else { const n = window.AIDesktop.createNote(rest); response = 'Nota creada: ' + n.title; } }
+      else if (c === 'theme') { const r = window.AIDesktop.setTheme(arg1.toLowerCase()); response = r.ok ? 'Tema aplicado: ' + arg1 : 'Uso: theme tahoe|sunset|graphite|monterey|sonoma|midnight'; }
+      else if (c === 'wallpaper') { if (!arg1) response = 'Uso: wallpaper <url>'; else { window.AIDesktop.setWallpaper(rest); response = 'Fondo aplicado.'; } }
+      else if (c === 'accent') { if (!arg1) response = 'Uso: accent <#hex>'; else { window.AIDesktop.setAccent(arg1); response = 'Acento aplicado.'; } }
+      else if (c === 'status' || c === 'state') { const s = window.AIDesktop.getState(); response = 'version=' + s.version + ' windows=' + s.windows.length + ' apps=' + s.installedApps.length + ' notes=' + s.notesCount; }
       else if (c === 'open') {
-        const target = (parts[1] || '').toLowerCase();
+        const target = (arg1 || '').toLowerCase();
         const map = { finder:'finder', safari:'safari', browser:'safari', notas:'notes', notes:'notes', terminal:'terminal', ajustes:'settings', settings:'settings', fotos:'photos', photos:'photos', mail:'mail', activity:'activity', actividad:'activity', monitor:'activity', launchpad:'launchpad', papelera:'trash', trash:'trash' };
         if (map[target]) { openApp(map[target]); response = 'Abriendo ' + map[target] + '...'; }
         else if (APPS[target]) { openApp(target); response = 'Abriendo ' + target + '...'; }
-        else {
-          // try by name
-          const found = Object.values(APPS).find(a => a.name.toLowerCase() === target);
-          if (found) { openApp(found.id); response = 'Abriendo ' + found.name + '...'; }
-          else response = 'Uso: open [finder|safari|notes|terminal|settings|photos|mail|activity|launchpad] o el id de una app instalada';
-        }
+        else { const found = Object.values(APPS).find(a => a.name.toLowerCase() === target || a.id.toLowerCase() === target); if (found) { openApp(found.id); response = 'Abriendo ' + found.name + '...'; } else response = 'No se encontró la app: ' + target; }
       }
       else response = 'comando no encontrado: ' + c + '  (escribe "help")';
       print(termLine(cmd, response));
@@ -1912,19 +2028,38 @@
   }
 
   // ---------- Dock ----------
-  const DOCK_APPS = [
+  const DEFAULT_DOCK_APPS = [
     { id: 'finder',    name: 'Finder' },
     { id: 'launchpad', name: 'Launchpad' },
     { id: 'safari',    name: 'Safari' },
     { id: 'notes',     name: 'Notas' },
     { id: 'photos',    name: 'Fotos' },
-    { id: 'music',     name: 'Música' },
+    { id: 'activity',  name: 'Actividad' },
     { id: 'mail',      name: 'Mail' },
     { id: 'terminal',  name: 'Terminal' },
     { id: 'settings',  name: 'Ajustes' },
     { sep: true },
     { id: 'trash',     name: 'Papelera' }
   ];
+  let DOCK_APPS = loadDockApps();
+  function loadDockApps() {
+    const saved = store.get('aiDesktop.dock', null);
+    if (Array.isArray(saved) && saved.length) return saved;
+    return JSON.parse(JSON.stringify(DEFAULT_DOCK_APPS));
+  }
+  function saveDockApps() { store.set('aiDesktop.dock', DOCK_APPS); }
+  function resetDockApps() { DOCK_APPS = JSON.parse(JSON.stringify(DEFAULT_DOCK_APPS)); saveDockApps(); renderDock(); }
+  function removeFromDock(appId) {
+    DOCK_APPS = DOCK_APPS.filter(d => d.id !== appId);
+    saveDockApps(); renderDock();
+  }
+  function addToDock(appId) {
+    const app = APPS[appId]; if (!app) return;
+    if (DOCK_APPS.find(d => d.id === appId)) return;
+    const sepIdx = DOCK_APPS.findIndex(d => d.sep);
+    DOCK_APPS.splice(sepIdx >= 0 ? sepIdx : DOCK_APPS.length, 0, { id: appId, name: app.name });
+    saveDockApps(); renderDock();
+  }
 
   function isAppRunning(appId) {
     for (const st of windows.values()) {
@@ -1948,13 +2083,46 @@
     }).join('');
   }
 
+  function showDockContextMenu(x, y, appId) {
+    closeDockContextMenu();
+    const app = APPS[appId];
+    if (!app) return;
+    const menu = document.createElement('div');
+    menu.className = 'dock-context-menu';
+    menu.id = 'dockContextMenu';
+    const inDock = !!DOCK_APPS.find(d => d.id === appId);
+    const isSystem = ['finder','launchpad','safari','notes','photos','activity','mail','terminal','settings','trash'].includes(appId);
+    menu.innerHTML =
+      '<button class="ctx-item" data-dock-action="open">Abrir</button>' +
+      (inDock ? '<button class="ctx-item" data-dock-action="remove">' + (isSystem ? 'Quitar del Dock' : 'Quitar del Dock') + '</button>' : '<button class="ctx-item" data-dock-action="add">Agregar al Dock</button>') +
+      (APPS[appId]?.isCustom ? '<div class="ctx-sep"></div><button class="ctx-item" data-dock-action="uninstall">Desinstalar app</button>' : '') +
+      '<div class="ctx-sep"></div><button class="ctx-item" data-dock-action="reset-dock">Restaurar Dock</button>';
+    menu.style.left = Math.min(x, window.innerWidth - 240) + 'px';
+    menu.style.bottom = '96px';
+    menu.style.top = 'auto';
+    document.getElementById('desktop').appendChild(menu);
+    menu.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-dock-action]');
+      if (!btn) return;
+      const action = btn.dataset.dockAction;
+      if (action === 'open') openApp(appId);
+      if (action === 'remove') removeFromDock(appId);
+      if (action === 'add') addToDock(appId);
+      if (action === 'uninstall') { if (confirm('¿Desinstalar esta app?')) uninstallApp(appId); }
+      if (action === 'reset-dock') resetDockApps();
+      closeDockContextMenu();
+    });
+  }
+  function closeDockContextMenu() {
+    document.getElementById('dockContextMenu')?.remove();
+  }
+
   function bindDock() {
     const dock = $('#dock');
     dock.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-dock-app]');
       if (!btn) return;
       const appId = btn.dataset.dockApp;
-      // if running and minimized, restore; if running and active, minimize; else open
       const running = Array.from(windows.values()).find(w => w.appId === appId);
       if (running) {
         const el = getWindowEl(running.id);
@@ -1964,6 +2132,16 @@
       } else {
         openApp(appId);
       }
+    });
+    dock.addEventListener('contextmenu', (e) => {
+      const btn = e.target.closest('[data-dock-app]');
+      if (!btn) return;
+      e.preventDefault();
+      closeDockContextMenu();
+      showDockContextMenu(e.clientX, e.clientY, btn.dataset.dockApp);
+    });
+    document.addEventListener('mousedown', (e) => {
+      if (!e.target.closest('#dockContextMenu')) closeDockContextMenu();
     });
   }
 
@@ -1986,6 +2164,11 @@
     ).join('');
   }
 
+  function removeDesktopIcon(id) {
+    const idx = DESKTOP_ICONS.findIndex(d => d.id === id);
+    if (idx >= 0) { DESKTOP_ICONS.splice(idx, 1); renderDesktopIcons(); }
+  }
+
   function bindDesktopIcons() {
     const container = $('#desktopIcons');
     container.addEventListener('click', (e) => {
@@ -1998,6 +2181,15 @@
       if (!btn) return;
       const item = DESKTOP_ICONS.find(d => d.id === btn.dataset.desktopIcon);
       if (item && item.action) item.action();
+    });
+    container.addEventListener('contextmenu', (e) => {
+      const btn = e.target.closest('.desktop-icon');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeDockContextMenu();
+      const appId = btn.dataset.desktopIcon;
+      showDesktopIconMenu(e.clientX, e.clientY, appId);
     });
     // On touch devices, single tap opens
     let lastTap = 0;
@@ -2014,10 +2206,41 @@
 
     // click on empty desktop clears selection
     $('#desktopArea').addEventListener('mousedown', (e) => {
-      if (e.target.closest('.desktop-icon') || e.target.closest('.window') || e.target.closest('.dock') || e.target.closest('.context-menu')) return;
+      if (e.target.closest('.desktop-icon') || e.target.closest('.window') || e.target.closest('.dock') || e.target.closest('.context-menu') || e.target.closest('.dock-context-menu')) return;
       $$('.desktop-icon').forEach(i => i.classList.remove('selected'));
+      closeDesktopIconMenu();
     });
   }
+
+  function showDesktopIconMenu(x, y, appId) {
+    closeDesktopIconMenu();
+    const app = APPS[appId];
+    const menu = document.createElement('div');
+    menu.className = 'dock-context-menu';
+    menu.id = 'desktopIconMenu';
+    const inDock = !!DOCK_APPS.find(d => d.id === appId);
+    menu.innerHTML =
+      '<button class="ctx-item" data-di-action="open">Abrir</button>' +
+      (inDock ? '<button class="ctx-item" data-di-action="dock-remove">Quitar del Dock</button>' : '<button class="ctx-item" data-di-action="dock-add">Agregar al Dock</button>') +
+      '<div class="ctx-sep"></div>' +
+      '<button class="ctx-item" data-di-action="remove">Quitar del escritorio</button>';
+    menu.style.left = Math.min(x, window.innerWidth - 240) + 'px';
+    menu.style.top = Math.min(y, window.innerHeight - 200) + 'px';
+    menu.style.bottom = 'auto';
+    document.getElementById('desktop').appendChild(menu);
+    menu.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-di-action]');
+      if (!btn) return;
+      const a = btn.dataset.diAction;
+      if (a === 'open') openApp(appId);
+      if (a === 'dock-remove') removeFromDock(appId);
+      if (a === 'dock-add') addToDock(appId);
+      if (a === 'remove') removeDesktopIcon(appId);
+      closeDesktopIconMenu();
+    });
+  }
+  function closeDesktopIconMenu() { document.getElementById('desktopIconMenu')?.remove(); }
+  document.addEventListener('mousedown', (e) => { if (!e.target.closest('#desktopIconMenu')) closeDesktopIconMenu(); });
 
   // ---------- Clock ----------
   function updateClock() {
@@ -2100,6 +2323,7 @@
       case 'open-updates': openApp('settings'); setTimeout(() => switchSettingsTab('updates'), 60); break;
       case 'open-launchpad': openApp('launchpad'); break;
       case 'sleep-screen': sleepScreen(); break;
+      case 'install-app': openApp('settings'); setTimeout(() => switchSettingsTab('apps'), 60); break;
     }
   }
 
@@ -2189,6 +2413,170 @@
 
 
   // ---------- Boot ----------
+  // ---------- Live View (vista en vivo para IA) ----------
+  const liveState = { active: false, allowed: false, reason: '', log: [], channel: null, timer: null };
+
+  function initLiveChannel() {
+    try { liveState.channel = new BroadcastChannel('ai-desktop-live'); } catch { liveState.channel = null; }
+  }
+  function broadcastLiveState() {
+    if (!liveState.channel) return;
+    const payload = {
+      type: 'state',
+      version: DESKTOP_VERSION,
+      time: new Date().toISOString(),
+      reason: liveState.reason,
+      active: liveState.active,
+      windows: Array.from(windows.values()).map(w => ({ appId: w.appId, title: APPS[w.appId]?.name || w.appId, minimized: !!w.minimized })),
+      activeApp: activeWindowId ? (APPS[windows.get(activeWindowId)?.appId]?.name || null) : null,
+      log: liveState.log.slice(-20)
+    };
+    try { liveState.channel.postMessage(payload); } catch {}
+  }
+
+  function requestLiveView(reason) {
+    liveState.reason = String(reason || 'La IA va a realizar una acción en el escritorio.');
+    const modal = $('#livePermissionModal');
+    const text = $('#livePermissionText');
+    if (text) text.textContent = liveState.reason;
+    if (modal) modal.classList.remove('hidden');
+    return new Promise((resolve) => {
+      const yes = $('#liveAllowBtn');
+      const no = $('#liveDenyBtn');
+      const cleanup = () => {
+        yes.removeEventListener('click', onYes);
+        no.removeEventListener('click', onNo);
+        modal.classList.add('hidden');
+      };
+      const onYes = () => { cleanup(); startLiveView(liveState.reason); resolve(true); };
+      const onNo = () => { cleanup(); logLiveAction('Usuario rechazó ver el proceso en vivo.'); resolve(false); };
+      yes.addEventListener('click', onYes);
+      no.addEventListener('click', onNo);
+    });
+  }
+
+  function startLiveView(reason) {
+    liveState.active = true;
+    liveState.allowed = true;
+    if (reason) liveState.reason = reason;
+    $('#liveIndicator')?.classList.remove('hidden');
+    $('#livePanel')?.classList.remove('hidden');
+    logLiveAction('Vista en vivo iniciada. ' + (liveState.reason || ''));
+    startLivePreview();
+    broadcastLiveState();
+  }
+  function stopLiveView() {
+    liveState.active = false;
+    $('#liveIndicator')?.classList.add('hidden');
+    $('#livePanel')?.classList.add('hidden');
+    stopLivePreview();
+    broadcastLiveState();
+  }
+  function logLiveAction(text) {
+    const item = { time: new Date().toISOString(), text: String(text || '') };
+    liveState.log.push(item);
+    if (liveState.log.length > 100) liveState.log = liveState.log.slice(-100);
+    renderLiveLog();
+    broadcastLiveState();
+  }
+  function renderLiveLog() {
+    const el = $('#liveLog');
+    if (!el) return;
+    el.innerHTML = liveState.log.slice().reverse().slice(0, 20).map(i => {
+      const d = new Date(i.time);
+      const t = (d.getHours()%12||12) + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+      return '<div class="live-log-item"><span class="time">' + t + '</span>' + escapeHtml(i.text) + '</div>';
+    }).join('') || '<div class="live-log-item">Sin actividad todavía.</div>';
+  }
+
+  function startLivePreview() {
+    stopLivePreview();
+    updateLivePreview();
+    liveState.timer = setInterval(updateLivePreview, 1500);
+  }
+  function stopLivePreview() { if (liveState.timer) { clearInterval(liveState.timer); liveState.timer = null; } }
+
+  async function updateLivePreview() {
+    if (!liveState.active) return;
+    const screen = $('#livePreviewScreen');
+    if (!screen) return;
+    // Simple real-time state preview (lightweight, no external libs)
+    const wins = Array.from(windows.values());
+    const active = activeWindowId ? windows.get(activeWindowId) : null;
+    const activeName = active ? (APPS[active.appId]?.name || active.appId) : 'Escritorio';
+    const winList = wins.map(w => {
+      const name = APPS[w.appId]?.name || w.appId;
+      const isA = activeWindowId === w.id;
+      return '<div style="padding:6px 8px;border-radius:8px;margin-bottom:6px;background:' + (isA?'rgba(79,140,255,0.28)':'rgba(255,255,255,0.06)') + ';border:1px solid ' + (isA?'rgba(79,140,255,0.35)':'rgba(255,255,255,0.06)') + ';font-size:10px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (w.minimized?'(min) ':'') + escapeHtml(name) + '</div>';
+    }).join('');
+    screen.innerHTML = '<div style="width:100%;height:100%;padding:10px;background:linear-gradient(135deg,#1a2540,#2a1f4a);display:flex;flex-direction:column;">' +
+      '<div style="height:16px;border-radius:6px;background:rgba(255,255,255,0.14);margin-bottom:10px;display:flex;align-items:center;padding:0 6px;font-size:7px;color:rgba(255,255,255,0.8);justify-content:space-between;"><span>AI Desktop</span><span>' + escapeHtml(activeName) + '</span></div>' +
+      '<div style="flex:1;display:flex;gap:8px;min-height:0;">' +
+        '<div style="flex:1;border-radius:8px;background:rgba(0,0,0,0.18);border:1px solid rgba(255,255,255,0.08);padding:8px;overflow:hidden;">' +
+          '<div style="font-size:8px;color:rgba(255,255,255,0.45);margin-bottom:6px;">VENTANAS</div>' +
+          (winList || '<div style="font-size:10px;color:rgba(255,255,255,0.4);">Sin ventanas</div>') +
+        '</div>' +
+        '<div style="width:42%;border-radius:8px;background:rgba(0,0,0,0.18);border:1px solid rgba(255,255,255,0.08);padding:8px;">' +
+          '<div style="font-size:8px;color:rgba(255,255,255,0.45);margin-bottom:6px;">ESTADO</div>' +
+          '<div style="font-size:9px;color:rgba(255,255,255,0.8);line-height:1.7;">App: ' + escapeHtml(activeName) + '<br>Ventanas: ' + wins.length + '<br>En vivo: sí</div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="height:18px;margin-top:8px;border-radius:8px;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;gap:6px;">' +
+        '<span style="width:10px;height:10px;border-radius:3px;background:#4f8cff;display:inline-block;"></span>' +
+        '<span style="width:10px;height:10px;border-radius:3px;background:#7c8cff;display:inline-block;"></span>' +
+        '<span style="width:10px;height:10px;border-radius:3px;background:#34c759;display:inline-block;"></span>' +
+      '</div>' +
+    '</div>';
+    broadcastLiveState();
+  }
+
+  function bindLiveViewUI() {
+    $('#liveIndicator')?.addEventListener('click', () => {
+      const panel = $('#livePanel');
+      if (panel) panel.classList.toggle('hidden');
+    });
+    $('#livePanelCloseBtn')?.addEventListener('click', () => stopLiveView());
+    $('#livePanelCopyBtn')?.addEventListener('click', async () => {
+      const url = location.origin + location.pathname + '#live';
+      try { await navigator.clipboard.writeText(url); logLiveAction('Enlace de vista en vivo copiado.'); }
+      catch { prompt('Copia este enlace:', url); }
+    });
+  }
+
+  function handleLiveHash() {
+    if (location.hash === '#live') {
+      // Live viewer mode: show a simple read-only status page overlay
+      document.body.insertAdjacentHTML('beforeend',
+        '<div id="liveViewer" style="position:fixed;inset:0;z-index:999999;background:#0a0a10;color:#fff;font-family:Inter,system-ui,sans-serif;padding:24px;overflow:auto;">' +
+          '<div style="max-width:900px;margin:0 auto;">' +
+            '<div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;"><span style="width:10px;height:10px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 4px rgba(255,69,58,0.16);"></span><h1 style="margin:0;font-size:22px;">Vista en vivo del escritorio</h1></div>' +
+            '<p style="color:rgba(255,255,255,0.65);margin-top:0;">Conectado al escritorio de la IA. Los cambios aparecen en tiempo real.</p>' +
+            '<div id="liveViewerStatus" style="padding:18px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);">Esperando señal del escritorio...</div>' +
+            '<div style="margin-top:16px;font-size:12px;color:rgba(255,255,255,0.45);">Abre el escritorio principal en otra pestaña para ver la actividad.</div>' +
+          '</div>' +
+        '</div>'
+      );
+      try {
+        const ch = new BroadcastChannel('ai-desktop-live');
+        ch.onmessage = (ev) => {
+          const d = ev.data || {};
+          if (d.type !== 'state') return;
+          const el = document.getElementById('liveViewerStatus');
+          if (!el) return;
+          const wins = (d.windows||[]).map(w => '<li>' + escapeHtml(w.title) + (w.minimized?' (minimizada)':'') + '</li>').join('');
+          const logs = (d.log||[]).slice().reverse().slice(0,10).map(i => '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:13px;color:rgba(255,255,255,0.8);">' + escapeHtml(i.text) + '</div>').join('');
+          el.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">' +
+            '<div><div style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:8px;">APP ACTIVA</div><div style="font-size:18px;font-weight:700;">' + escapeHtml(d.activeApp || 'Escritorio') + '</div>' +
+            '<div style="font-size:12px;color:rgba(255,255,255,0.5);margin:14px 0 8px;">VENTANAS</div><ul style="margin:0;padding-left:18px;color:rgba(255,255,255,0.85);line-height:1.8;">' + (wins||'<li>Ninguna</li>') + '</ul></div>' +
+            '<div><div style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:8px;">ACTIVIDAD</div>' + (logs||'<div style="color:rgba(255,255,255,0.5);">Sin actividad</div>') + '</div>' +
+          '</div>';
+        };
+      } catch {}
+      return true;
+    }
+    return false;
+  }
+
   // ---------- Menu bar dropdowns ----------
   function bindMenuBarMenus() {
     const menus = {
@@ -2211,7 +2599,7 @@
         { label: 'Ajustes de apariencia', action: () => { openApp('settings'); setTimeout(()=>switchSettingsTab('appearance'),60); } }
       ],
       ir: [
-        { label: 'Escritorio', action: () => { $('.window').forEach(w=> { if(!w.classList.contains('minimized')) minimizeWindow(w.dataset.winId); }); } },
+        { label: 'Escritorio', action: () => { $$('.window').forEach(w=> { if(!w.classList.contains('minimized')) minimizeWindow(w.dataset.winId); }); } },
         { label: 'Finder', action: () => openApp('finder') },
         { label: 'Safari', action: () => openApp('safari') },
         { label: 'Notas', action: () => openApp('notes') },
@@ -2222,7 +2610,7 @@
         { label: 'Minimizar', kbd: '⌘M', action: () => { if (activeWindowId) minimizeWindow(activeWindowId); } },
         { label: 'Zoom', action: () => { if (activeWindowId) maximizeWindow(activeWindowId); } },
         { sep: true },
-        { label: 'Traer todo al frente', action: () => { $('.window').forEach(w => w.classList.remove('minimized')); if (activeWindowId) setActiveWindow(activeWindowId); renderDock(); } }
+        { label: 'Traer todo al frente', action: () => { $$('.window').forEach(w => w.classList.remove('minimized')); if (activeWindowId) setActiveWindow(activeWindowId); renderDock(); } }
       ],
       ayuda: [
         { label: 'Sobre AI Desktop', action: () => openApp('about') },
@@ -2236,7 +2624,7 @@
     let dd = null;
     function closeMenu() {
       if (dd) { dd.remove(); dd = null; }
-      $('.menu-item[data-menu]').forEach(b => b.classList.remove('active'));
+      $$('.menu-item[data-menu]').forEach(b => b.classList.remove('active'));
       openMenu = null;
     }
     function openMenuFor(name, anchor) {
@@ -2261,7 +2649,7 @@
       });
     }
 
-    $('.menu-item[data-menu]').forEach(btn => {
+    $$('.menu-item[data-menu]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const name = btn.dataset.menu;
@@ -2276,15 +2664,24 @@
   }
 
   function boot() {
+    if (handleLiveHash()) return;
     loadWallpaper();
     registerInstalledApps();
-    // restore installed apps into dock + desktop
-    for (const app of loadInstalledApps()) {
-      addDesktopIconForApp(app.id);
-      if (app && app.id && !DOCK_APPS.find(d => d.id === app.id) && APPS[app.id]) {
-        const sepIdx = DOCK_APPS.findIndex(d => d.sep);
-        DOCK_APPS.splice(sepIdx >= 0 ? sepIdx : DOCK_APPS.length, 0, { id: app.id, name: app.name });
+    initLiveChannel();
+    // restore installed apps desktop icons
+    for (const app of loadInstalledApps()) { addDesktopIconForApp(app.id); }
+    // clean stale dock entries
+    DOCK_APPS = DOCK_APPS.filter(d => d.sep || APPS[d.id]);
+    // add installed apps to dock only if dock not customized
+    const dockCustomized = !!store.get('aiDesktop.dock', null);
+    if (!dockCustomized) {
+      for (const app of loadInstalledApps()) {
+        if (app && app.id && !DOCK_APPS.find(d => d.id === app.id) && APPS[app.id]) {
+          const sepIdx = DOCK_APPS.findIndex(d => d.sep);
+          DOCK_APPS.splice(sepIdx >= 0 ? sepIdx : DOCK_APPS.length, 0, { id: app.id, name: app.name });
+        }
       }
+      saveDockApps();
     }
     renderDesktopIcons();
     renderDock();
@@ -2294,6 +2691,7 @@
     bindSpotlight();
     bindControlCenter();
     bindMenuBarMenus();
+    bindLiveViewUI();
     applyUiState();
     updateClock();
     setInterval(updateClock, 15000);
@@ -2346,6 +2744,11 @@
       addMailMessage: ({from='Sistema',subject='(Sin asunto)',body='',folder='inbox'}={}) => {
         const s=loadMailState(); const m={id:'m_'+Date.now(),from,subject,body,time:new Date().toISOString(),unread:true,starred:false,folder}; s.messages.unshift(m); saveMailState(s); return {ok:true,message:m};
       },
+      // Vista en vivo
+      requestLiveView: (reason) => requestLiveView(reason),
+      startLiveView: (reason) => { startLiveView(reason); return {ok:true}; },
+      stopLiveView: () => { stopLiveView(); return {ok:true}; },
+      logAction: (text) => { logLiveAction(text); return {ok:true}; },
       // Estado
       getState: () => ({
         version: DESKTOP_VERSION,
@@ -2356,6 +2759,8 @@
       }),
       help() {
         return [
+          'AIDesktop.requestLiveView("Voy a hacer X")  // pide permiso y muestra escritorio en vivo',
+          'AIDesktop.logAction("texto") / startLiveView() / stopLiveView()',
           'AIDesktop.installApp({ name, url, color })',
           'AIDesktop.uninstallApp(id)',
           'AIDesktop.listApps() / openApp(id) / closeApp(id)',

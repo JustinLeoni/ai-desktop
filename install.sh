@@ -22,6 +22,7 @@ cp -f "$SRC_DIR/styles.css" "$DEST/"
 cp -f "$SRC_DIR/app.js" "$DEST/"
 cp -f "$SRC_DIR/start.sh" "$DEST/" 2>/dev/null || true
 cp -f "$SRC_DIR/README.md" "$DEST/" 2>/dev/null || true
+cp -f "$SRC_DIR/GUIA-IA.md" "$DEST/" 2>/dev/null || true
 if [ -d "$SRC_DIR/assets" ]; then
   mkdir -p "$DEST/assets"
   cp -R "$SRC_DIR/assets/." "$DEST/assets/" 2>/dev/null || true

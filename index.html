@@ -34,6 +34,10 @@
         </nav>
       </div>
       <div class="menubar-right">
+        <button class="live-indicator hidden" id="liveIndicator" title="Vista en vivo activa">
+          <span class="live-dot"></span>
+          <span>EN VIVO</span>
+        </button>
         <button class="status-icon" id="batteryBtn" aria-label="Batería" title="Batería">
           <svg viewBox="0 0 28 16" width="26" height="14" fill="none" aria-hidden="true">
             <rect x="1" y="2.5" width="22" height="11" rx="3" stroke="currentColor" stroke-width="1.4" opacity="0.95"/>
@@ -95,6 +99,9 @@
       <button class="ctx-item" data-action="new-note">
         <span class="ctx-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span> Nueva nota
       </button>
+      <button class="ctx-item" data-action="install-app">
+        <span class="ctx-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><path d="M17.5 14v7M14 17.5h7"/></svg></span> Instalar app
+      </button>
       <button class="ctx-item" data-action="open-terminal">
         <span class="ctx-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h4"/></svg></span> Abrir Terminal
       </button>
@@ -102,6 +109,47 @@
       <button class="ctx-item" data-action="about">
         <span class="ctx-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></span> Sobre este escritorio
       </button>
+    </div>
+
+    <!-- Live View Permission Modal -->
+    <div class="modal-overlay hidden" id="livePermissionModal">
+      <div class="modal-panel">
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+        </div>
+        <div class="modal-title">La IA quiere mostrarte su pantalla</div>
+        <div class="modal-text" id="livePermissionText">La IA va a realizar una acción y puede mostrarte el proceso en vivo en tiempo real.</div>
+        <div class="modal-question">¿Quieres ver el proceso en vivo?</div>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="liveDenyBtn">No</button>
+          <button class="btn-primary" id="liveAllowBtn">Sí, ver en vivo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live View Panel -->
+    <div class="live-panel hidden" id="livePanel">
+      <div class="live-panel-header">
+        <div class="live-panel-title"><span class="live-dot"></span>Vista en vivo</div>
+        <div class="live-panel-actions">
+          <button class="btn-secondary" id="livePanelCopyBtn" style="height:28px;padding:0 10px;font-size:11px;">Copiar enlace</button>
+          <button class="notes-new-btn" id="livePanelCloseBtn" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="live-panel-body">
+        <div class="live-preview-wrap">
+          <div class="live-preview-label">Escritorio en vivo</div>
+          <div class="live-preview" id="livePreview">
+            <div class="live-preview-screen" id="livePreviewScreen"></div>
+          </div>
+        </div>
+        <div class="live-log-wrap">
+          <div class="live-preview-label">Actividad de la IA</div>
+          <div class="live-log" id="liveLog"></div>
+        </div>
+      </div>
     </div>
 
     <!-- Control Center -->

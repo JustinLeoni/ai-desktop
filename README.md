@@ -107,6 +107,22 @@ bash install.sh
 
 ---
 
+## Vista en vivo (la IA pide permiso)
+
+La IA puede pedir permiso para mostrar el escritorio en tiempo real:
+
+```js
+const ok = await AIDesktop.requestLiveView("Voy a hacer un cambio");
+if (ok) {
+  AIDesktop.logAction("Trabajando...");
+}
+AIDesktop.stopLiveView();
+```
+
+## Guía para IA
+
+Ver [GUIA-IA.md](./GUIA-IA.md).
+
 ## API para IA (control del escritorio)
 
 Abre la consola del navegador (o automatiza con Playwright) y usa:
