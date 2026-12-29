@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>AI Desktop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="desktop" class="desktop" aria-label="Escritorio" tabindex="0">
+    <!-- Wallpaper layers -->
+    <div class="wallpaper" id="wallpaperLayer"></div>
+    <div class="wallpaper-overlay"></div>
+
+    <!-- Menu bar -->
+    <header class="menubar">
+      <div class="menubar-blur" aria-hidden="true"></div>
+      <div class="menubar-left">
+        <button class="menu-apple" id="appleBtn" aria-label="Menu del sistema" title="AI Desktop">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C3.31 15.8 3.95 8.79 8.86 8.53c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.98-2.34 4.86zM12.03 8.3c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
+        </button>
+        <span class="menu-app-name" id="menuAppName">Finder</span>
+        <nav class="menu-items" aria-label="Menu">
+          <button class="menu-item" data-menu="archivo">Archivo</button>
+          <button class="menu-item" data-menu="editar">Editar</button>
+          <button class="menu-item" data-menu="ver">Ver</button>
+          <button class="menu-item" data-menu="ir">Ir</button>
+          <button class="menu-item" data-menu="ventana">Ventana</button>
+          <button class="menu-item" data-menu="ayuda">Ayuda</button>
+        </nav>
+      </div>
+      <div class="menubar-right">
+        <button class="status-icon" id="batteryBtn" aria-label="Batería" title="Batería">
+          <svg viewBox="0 0 28 16" width="26" height="14" fill="none" aria-hidden="true">
+            <rect x="1" y="2.5" width="22" height="11" rx="3" stroke="currentColor" stroke-width="1.4" opacity="0.95"/>
+            <rect x="3.2" y="4.7" width="15.5" height="6.6" rx="1.8" fill="currentColor"/>
+            <path d="M24.5 6.2v3.6a2 2 0 0 0 0-3.6z" fill="currentColor" opacity="0.7"/>
+          </svg>
+        </button>
+        <button class="status-icon" id="wifiBtn" aria-label="Wi‑Fi" title="Wi‑Fi">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 12.55a11 11 0 0 1 14 0"/>
+            <path d="M8.5 16a6 6 0 0 1 7 0"/>
+            <path d="M12 19.5h.01" stroke-width="2.2"/>
+          </svg>
+        </button>
+        <button class="status-icon" id="spotlightBtn" aria-label="Buscar" title="Buscar">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.2"/>
+            <path d="m16 16 3.5 3.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="status-icon" id="controlBtn" aria-label="Centro de control" title="Centro de control">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <rect x="3" y="4" width="8.5" height="6.5" rx="3.2"/>
+            <rect x="12.5" y="4" width="8.5" height="6.5" rx="3.2" opacity="0.55"/>
+            <rect x="3" y="12.5" width="8.5" height="6.5" rx="3.2" opacity="0.55"/>
+            <rect x="12.5" y="12.5" width="8.5" height="6.5" rx="3.2"/>
+          </svg>
+        </button>
+        <div class="menubar-clock" id="menuClock" aria-label="Reloj"></div>
+      </div>
+    </header>
+
+    <!-- Desktop icons area -->
+    <main class="desktop-area" id="desktopArea">
+      <div class="desktop-icons" id="desktopIcons">
+        <!-- Icons injected by JS -->
+      </div>
+
+      <!-- Windows layer -->
+      <div class="windows-layer" id="windowsLayer"></div>
+    </main>
+
+    <!-- Dock -->
+    <footer class="dock-wrap">
+      <div class="dock" id="dock" aria-label="Dock">
+        <!-- Dock items injected by JS -->
+      </div>
+    </footer>
+
+    <!-- Context menu -->
+    <div class="context-menu hidden" id="contextMenu" role="menu">
+      <button class="ctx-item" data-action="change-wallpaper">
+        <span class="ctx-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><path d="m21 15-4.8-4.8a1 1 0 0 0-1.4 0L5 20"/></svg></span> Cambiar fondo de pantalla
+      </button>
+      <button class="ctx-item" data-action="open-settings">
+        <span class="ctx-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-1.5-2.6-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6h-3l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-1.5 2.6L5.1 11a7 7 0 0 0 0 2l-2.1 1.6 1.5 2.6 2.4-1c.5.4 1.1.8 1.7 1l.3 2.6h3l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 1.5-2.6L18.9 13c.1-.3.1-.7.1-1Z"/></svg></span> Ajustes del escritorio
+      </button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" data-action="new-note">
+        <span class="ctx-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span> Nueva nota
+      </button>
+      <button class="ctx-item" data-action="open-terminal">
+        <span class="ctx-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h4"/></svg></span> Abrir Terminal
+      </button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" data-action="about">
+        <span class="ctx-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></span> Sobre este escritorio
+      </button>
+    </div>
+
+    <!-- Control Center -->
+    <div class="control-center hidden" id="controlCenter" aria-label="Centro de control">
+      <div class="cc-panel">
+        <div class="cc-grid">
+          <div class="cc-card cc-card-large">
+            <div class="cc-tile-row">
+              <button class="cc-tile active" id="ccWifi" data-cc-toggle="wifi">
+                <span class="cc-tile-icon blue">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14 0"/><path d="M8.5 16a6 6 0 0 1 7 0"/><path d="M12 19.5h.01" stroke-width="2.2"/></svg>
+                </span>
+                <span class="cc-tile-text"><span class="cc-tile-title">Wi‑Fi</span><span class="cc-tile-sub" id="ccWifiSub">Activo</span></span>
+              </button>
+              <button class="cc-tile active" id="ccBluetooth" data-cc-toggle="bluetooth">
+                <span class="cc-tile-icon blue">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>
+                </span>
+                <span class="cc-tile-text"><span class="cc-tile-title">Bluetooth</span><span class="cc-tile-sub" id="ccBtSub">Activo</span></span>
+              </button>
+              <button class="cc-tile active" id="ccFocus" data-cc-toggle="focus">
+                <span class="cc-tile-icon indigo">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3a6 6 0 0 0-5.66 8H3v2h3.34A6 6 0 0 0 12 21a6 6 0 0 0 5.66-8H21v-2h-3.34A6 6 0 0 0 12 3zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/></svg>
+                </span>
+                <span class="cc-tile-text"><span class="cc-tile-title">Enfoque</span><span class="cc-tile-sub" id="ccFocusSub">Activo</span></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cc-card cc-card-small">
+            <div class="cc-card-label">Pantalla</div>
+            <input type="range" min="40" max="100" value="100" class="cc-slider" id="ccBrightness" />
+          </div>
+          <div class="cc-card cc-card-small">
+            <div class="cc-card-label">Sonido</div>
+            <input type="range" min="0" max="100" value="70" class="cc-slider" id="ccVolume" />
+          </div>
+
+          <div class="cc-card cc-card-wide">
+            <div class="cc-row-between">
+              <div>
+                <div class="cc-card-title">Apariencia</div>
+                <div class="cc-card-sub">Liquid Glass y tema</div>
+              </div>
+              <button class="cc-pill-btn" id="ccOpenAppearance">Abrir</button>
+            </div>
+          </div>
+
+          <div class="cc-card cc-card-wide">
+            <div class="cc-row-between">
+              <div>
+                <div class="cc-card-title">Fondo de pantalla</div>
+                <div class="cc-card-sub">Cambia el escritorio al instante</div>
+              </div>
+              <button class="cc-pill-btn" id="ccOpenWallpaper">Cambiar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spotlight / quick search -->
+    <div class="spotlight hidden" id="spotlight">
+      <div class="spotlight-panel" role="dialog" aria-label="Buscar">
+        <div class="spotlight-input-wrap">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16.2 16.2 3.3 3.3" stroke-linecap="round"/></svg>
+          <input id="spotlightInput" class="spotlight-input" type="text" placeholder="Buscar apps, notas o acciones..." autocomplete="off" />
+          <span class="spotlight-kbd">ESC</span>
+        </div>
+        <div class="spotlight-results" id="spotlightResults"></div>
+      </div>
+    </div>
+
+    <!-- Apple menu dropdown -->
+    <div class="apple-menu hidden" id="appleMenu">
+      <div class="apple-menu-panel">
+        <div class="apple-menu-title">AI Desktop</div>
+        <div class="apple-menu-sub">Un escritorio para tu asistente</div>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item" data-action="about">Sobre este escritorio</button>
+        <button class="ctx-item" data-action="open-updates">Actualización de software...</button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item" data-action="open-settings">Ajustes del sistema...</button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item" data-action="open-launchpad">Launchpad</button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item" data-action="sleep-screen">Reposo de pantalla</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
