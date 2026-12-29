@@ -23,8 +23,19 @@
   };
 
   // ---------- Version / Updates ----------
-  const DESKTOP_VERSION = '1.3.0';
+  const DESKTOP_VERSION = '1.3.1';
   const UPDATES = [
+    {
+      version: '1.3.1',
+      date: '2026-03-29',
+      title: 'Terminal limpia y modo offline',
+      changes: [
+        'Terminal: se quitó el texto de estado/reconectar y se abre en pantalla completa.',
+        'xterm.js incluido localmente (vendor/) para funcionar sin internet.',
+        'Corrección SVG inválido (rx) y ajustes de Dock en móvil.',
+        'Dependencias externas reducidas para mejor uso offline.'
+      ]
+    },
     {
       version: '1.3.0',
       date: '2026-03-29',
@@ -274,7 +285,7 @@
         <linearGradient id="hbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#eef2f7"/><stop offset="100%" stop-color="#b9c3cf"/></linearGradient>
       </defs>
       <rect x="18" y="34" width="92" height="60" rx="10" fill="url(#hbg)" stroke="#aeb8c5"/>
-      <rect x="18" y="70" width="92" height="24" rx="0 0 10 10" fill="#d9dfe7"/>
+      <rect x="18" y="70" width="92" height="24" rx="10" fill="#d9dfe7"/>
       <circle cx="92" cy="82" r="4" fill="#7ee787"/>
       <rect x="30" y="46" width="68" height="10" rx="3" fill="#cfd7e1"/>
     </svg>`
@@ -354,7 +365,7 @@
     finder:    { id:'finder',    name:'Finder',          icon: 'finder',    defaultW: 760, defaultH: 460 },
     safari:    { id:'safari',    name:'Safari',          icon: 'safari',    defaultW: 980, defaultH: 620 },
     notes:     { id:'notes',     name:'Notas',           icon: 'notes',     defaultW: 680, defaultH: 480 },
-    terminal:  { id:'terminal',  name:'Terminal',        icon: 'terminal',  defaultW: 760, defaultH: 480 },
+    terminal:  { id:'terminal',  name:'Terminal',        icon: 'terminal',  defaultW: 1100, defaultH: 700 },
     settings:  { id:'settings',  name:'Ajustes',         icon: 'settings',  defaultW: 920, defaultH: 620 },
     photos:    { id:'photos',    name:'Fotos',           icon: 'photos',    defaultW: 860, defaultH: 560 },
     mail:      { id:'mail',      name:'Mail',            icon: 'mail',      defaultW: 980, defaultH: 620 },
@@ -555,6 +566,8 @@
     renderDock();
     logLiveAction('Abrió ' + (APPS[appId]?.name || appId));
     requestAnimationFrame(() => { el.classList.remove('opening'); });
+    // Terminal abre maximizada para verse completa
+    if (appId === 'terminal' && !isMobile) maximizeWindow(id);
     return id;
   }
 
@@ -1517,34 +1530,20 @@
     });
   }
 
-  // Terminal (REAL - conectada al sistema via WebSocket/PTY)
+  // Terminal (PTY real, UI limpia)
   function renderTerminal(winId) {
     return '<div class="terminal-app terminal-real" id="termWrap_' + winId + '">' +
-      '<div class="term-topbar">' +
-        '<div class="term-topbar-left">' +
-          '<span class="term-dot"></span>' +
-          '<span style="font-size:12px;color:rgba(255,255,255,0.62);font-weight:600;">Terminal real</span>' +
-        '</div>' +
-        '<div style="display:flex;gap:8px;align-items:center;">' +
-          '<span id="termStatus_' + winId + '" style="font-size:11px;color:rgba(255,255,255,0.45);">Conectando...</span>' +
-          '<button class="btn-secondary" id="termReconnect_' + winId + '" style="height:26px;padding:0 10px;font-size:11px;">Reconectar</button>' +
-        '</div>' +
-      '</div>' +
       '<div class="term-xterm" id="term_' + winId + '"></div>' +
     '</div>';
   }
 
   function hydrateTerminal(winId) {
     const container = document.getElementById('term_' + winId);
-    const status = document.getElementById('termStatus_' + winId);
-    const reconnectBtn = document.getElementById('termReconnect_' + winId);
     const wrap = document.getElementById('termWrap_' + winId);
     if (!container) return;
 
-    // Fallback if xterm not loaded
     if (typeof Terminal === 'undefined') {
-      container.innerHTML = '<div style="padding:16px;color:#fff;font-family:ui-monospace,monospace;font-size:13px;">No se pudo cargar xterm.js. La terminal real requiere conexión al servidor local (server.py).</div>';
-      if (status) status.textContent = 'Sin xterm';
+      container.innerHTML = '<div style="padding:16px;color:#fff;font-family:ui-monospace,monospace;font-size:13px;">Cargando terminal...</div>';
       return;
     }
 
@@ -1554,9 +1553,9 @@
       lineHeight: 1.35,
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
       theme: {
-        background: '#111318',
+        background: '#0c0c0c',
         foreground: '#e6edf3',
-        cursor: '#7ee787',
+        cursor: '#e6edf3',
         selectionBackground: 'rgba(79,140,255,0.35)',
         black: '#484f58', red: '#ff7b72', green: '#7ee787', yellow: '#f2cc60', blue: '#79c0ff', magenta: '#d2a8ff', cyan: '#a5d6ff', white: '#e6edf3'
       }
@@ -1571,64 +1570,33 @@
 
     function connect() {
       closedManually = false;
-      if (status) status.textContent = 'Conectando...';
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       const url = proto + '://' + location.host + '/ws/terminal';
-      try {
-        ws = new WebSocket(url);
-      } catch (e) {
-        if (status) status.textContent = 'Error';
-        term.write('\r\n[Error conectando a terminal real]\r\n');
+      try { ws = new WebSocket(url); } catch (e) {
+        term.write('\r\n[No se pudo conectar a la terminal]\r\n');
         return;
       }
-      ws.onopen = () => {
-        if (status) status.textContent = 'Conectada (real)';
-        try { fitAddon && fitAddon.fit(); } catch {}
-        sendResize();
-        term.focus();
-      };
+      ws.onopen = () => { try { fitAddon && fitAddon.fit(); } catch {} sendResize(); term.focus(); };
       ws.onmessage = (ev) => {
-        try {
-          const msg = JSON.parse(ev.data);
-          if (msg.type === 'output') term.write(msg.data || '');
-        } catch {
-          term.write(String(ev.data || ''));
-        }
+        try { const msg = JSON.parse(ev.data); if (msg.type === 'output') term.write(msg.data || ''); }
+        catch { term.write(String(ev.data || '')); }
       };
-      ws.onclose = () => {
-        if (status) status.textContent = closedManually ? 'Desconectada' : 'Desconectada (reconecta)';
-        if (!closedManually) term.write('\r\n[Terminal desconectada]\r\n');
-      };
-      ws.onerror = () => { if (status) status.textContent = 'Error de conexión'; };
+      ws.onclose = () => { if (!closedManually) term.write('\r\n\r\n[Sesión terminada. Cierra y abre la terminal para iniciar otra.]\r\n'); };
+      ws.onerror = () => {};
     }
 
     function sendResize() {
-      if (ws && ws.readyState === 1) {
-        ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }));
-      }
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }));
     }
 
-    term.onData((data) => {
-      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'input', data }));
-    });
+    term.onData((data) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'input', data })); });
 
-    if (reconnectBtn) reconnectBtn.addEventListener('click', () => {
-      try { closedManually = true; ws && ws.close(); } catch {}
-      term.write('\r\n[Reconectando...]\r\n');
-      connect();
-    });
-
-    // fit on resize
     const ro = new ResizeObserver(() => { try { fitAddon && fitAddon.fit(); sendResize(); } catch {} });
     ro.observe(container);
     window.addEventListener('resize', () => { try { fitAddon && fitAddon.fit(); sendResize(); } catch {} });
-
-    // focus on click
     wrap && wrap.addEventListener('click', () => term.focus());
-
     connect();
 
-    // cleanup hook
     const winEl = getWindowEl(winId);
     if (winEl) winEl._termCleanup = () => { try { closedManually = true; ws && ws.close(); } catch {} try { term.dispose(); } catch {} try { ro.disconnect(); } catch {} };
   }

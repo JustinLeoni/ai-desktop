@@ -24,6 +24,10 @@ cp -f "$SRC_DIR/server.py" "$DEST/"
 cp -f "$SRC_DIR/start.sh" "$DEST/" 2>/dev/null || true
 cp -f "$SRC_DIR/README.md" "$DEST/" 2>/dev/null || true
 cp -f "$SRC_DIR/GUIA-IA.md" "$DEST/" 2>/dev/null || true
+if [ -d "$SRC_DIR/vendor" ]; then
+  mkdir -p "$DEST/vendor"
+  cp -R "$SRC_DIR/vendor/." "$DEST/vendor/"
+fi
 if [ -d "$SRC_DIR/assets" ]; then
   mkdir -p "$DEST/assets"
   cp -R "$SRC_DIR/assets/." "$DEST/assets/" 2>/dev/null || true

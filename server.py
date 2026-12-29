@@ -97,7 +97,7 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == "/ws/terminal":
             return self.handle_ws_terminal()
         if parsed.path == "/api/health":
-            return self._send_json({"ok": True, "version": "1.3.0", "realTerminal": True})
+            return self._send_json({"ok": True, "version": "1.3.1", "realTerminal": True})
         if parsed.path == "/api/system":
             return self._send_json(system_info())
         if parsed.path == "/api/files":
