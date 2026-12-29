@@ -16,10 +16,11 @@ PORT="${AI_DESKTOP_PORT:-8787}"
 echo "==> Instalando AI Desktop en $DEST"
 mkdir -p "$DEST" "$BIN_DIR"
 
-# Copiar archivos (mismo html/css/js para macOS y Linux)
+# Copiar archivos (mismo frontend para macOS y Linux)
 cp -f "$SRC_DIR/index.html" "$DEST/"
 cp -f "$SRC_DIR/styles.css" "$DEST/"
 cp -f "$SRC_DIR/app.js" "$DEST/"
+cp -f "$SRC_DIR/server.py" "$DEST/"
 cp -f "$SRC_DIR/start.sh" "$DEST/" 2>/dev/null || true
 cp -f "$SRC_DIR/README.md" "$DEST/" 2>/dev/null || true
 cp -f "$SRC_DIR/GUIA-IA.md" "$DEST/" 2>/dev/null || true
@@ -43,9 +44,9 @@ if curl -fsS -o /dev/null "$URL" 2>/dev/null; then
 else
   cd "$DEST"
   if command -v python3 >/dev/null 2>&1; then
-    nohup python3 -m http.server "$PORT" --bind "$HOST" > /tmp/ai-desktop-server.log 2>&1 &
+    nohup python3 server.py > /tmp/ai-desktop-server.log 2>&1 &
   elif command -v python >/dev/null 2>&1; then
-    nohup python -m http.server "$PORT" --bind "$HOST" > /tmp/ai-desktop-server.log 2>&1 &
+    nohup python server.py > /tmp/ai-desktop-server.log 2>&1 &
   else
     echo "Error: necesitas python3 instalado para iniciar el servidor." >&2
     exit 1
@@ -124,9 +125,9 @@ HOST="${AI_DESKTOP_HOST:-127.0.0.1}"
 cd "$DIR"
 echo "AI Desktop: http://$HOST:$PORT/"
 if command -v python3 >/dev/null 2>&1; then
-  exec python3 -m http.server "$PORT" --bind "$HOST"
+  exec python3 server.py
 else
-  exec python -m http.server "$PORT" --bind "$HOST"
+  exec python server.py
 fi
 START
 chmod +x "$DEST/start.sh"

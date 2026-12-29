@@ -5,7 +5,7 @@ Interfaz de escritorio (UI) estilo macOS Liquid Glass para computadoras de IA.
 
 - Mismo frontend: `index.html`, `styles.css`, `app.js`
 - Funciona en Linux y macOS
-- Sin dependencias (solo un servidor web estático)
+- Backend local en Python (stdlib) para terminal real y acceso a archivos reales
 - Incluye API JS para que una IA pueda crear/editar/modificar cosas del escritorio
 
 ## Qué incluye
@@ -18,7 +18,7 @@ Interfaz de escritorio (UI) estilo macOS Liquid Glass para computadoras de IA.
 - Notas (crear/editar/eliminar múltiples notas)
 - Mail (conectores y mensajes locales, útil para IA)
 - Monitor de Actividad
-- Terminal
+- Terminal real (PTY del sistema, comandos e instalaciones reales)
 - API `window.AIDesktop` para controlar el escritorio por código
 
 ---
@@ -167,8 +167,9 @@ Esto permite que una IA cree, edite y modifique el escritorio/UI sin tocar apps 
 - `index.html` — interfaz
 - `styles.css` — estilos (Liquid Glass)
 - `app.js` — lógica + API de IA
+- `server.py` — servidor local + terminal real (PTY) + API de archivos/sistema
 - `install.sh` — instalador (Linux/macOS)
-- `start.sh` — servidor local
+- `start.sh` — inicia el servidor
 
 ## Nota importante
 

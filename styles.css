@@ -1735,3 +1735,11 @@ body.reduce-transparency .apple-menu-panel {
   background: rgba(38,39,46,0.78); backdrop-filter:saturate(140%) blur(28px); -webkit-backdrop-filter:saturate(140%) blur(28px);
   border:1px solid rgba(255,255,255,0.14); box-shadow:0 14px 40px rgba(0,0,0,0.38);
 }
+
+/* ===== Real Terminal (xterm) ===== */
+.terminal-real { display:flex; flex-direction:column; height:100%; min-height:320px; background:#111318; }
+.term-topbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border-bottom:1px solid rgba(255,255,255,0.08); background:#171a20; }
+.term-topbar-left { display:flex; align-items:center; gap:8px; }
+.term-dot { width:8px; height:8px; border-radius:50%; background:#7ee787; box-shadow:0 0 0 3px rgba(126,231,135,0.12); }
+.term-xterm { flex:1; min-height:0; padding:8px; }
+.term-xterm .xterm, .term-xterm .xterm-viewport, .term-xterm .xterm-screen { height:100%; }

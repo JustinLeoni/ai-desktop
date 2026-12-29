@@ -6,7 +6,7 @@ HOST="${AI_DESKTOP_HOST:-127.0.0.1}"
 cd "$DIR"
 echo "AI Desktop: http://$HOST:$PORT/"
 if command -v python3 >/dev/null 2>&1; then
-  exec python3 -m http.server "$PORT" --bind "$HOST"
+  exec python3 server.py
 else
-  exec python -m http.server "$PORT" --bind "$HOST"
+  exec python server.py
 fi

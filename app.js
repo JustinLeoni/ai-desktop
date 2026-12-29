@@ -23,8 +23,19 @@
   };
 
   // ---------- Version / Updates ----------
-  const DESKTOP_VERSION = '1.2.0';
+  const DESKTOP_VERSION = '1.3.0';
   const UPDATES = [
+    {
+      version: '1.3.0',
+      date: '2026-03-29',
+      title: 'Terminal real y datos reales del sistema',
+      changes: [
+        'Terminal real conectada al sistema (PTY): comandos y instalaciones reales.',
+        'Finder muestra archivos reales del equipo (home del usuario).',
+        'Actividad y almacenamiento usan datos reales del sistema.',
+        'Servidor local actualizado (server.py) para terminal y API del sistema.'
+      ]
+    },
     {
       version: '1.2.0',
       date: '2026-03-29',
@@ -552,6 +563,7 @@
     if (!el) return;
     const stw = windows.get(id);
     if (stw) logLiveAction('Cerró ' + (APPS[stw.appId]?.name || stw.appId));
+    try { el._termCleanup && el._termCleanup(); } catch {}
     el.classList.add('closing');
     setTimeout(() => {
       el.remove();
@@ -715,6 +727,7 @@
     if (appId === 'photos') hydratePhotos(winId);
     if (appId === 'launchpad') hydrateLaunchpad(winId);
     if (appId === 'mail') hydrateMail(winId);
+    if (appId === 'finder') hydrateFinder(winId);
     const app = APPS[appId];
     if (app && app.isCustom) hydrateCustomApp(app, winId);
   }
@@ -1504,208 +1517,247 @@
     });
   }
 
-  // Terminal
+  // Terminal (REAL - conectada al sistema via WebSocket/PTY)
   function renderTerminal(winId) {
-    return '<div class="terminal-app" id="term_' + winId + '">' +
-      '<div class="term-line"><span class="term-accent">AI Desktop Terminal</span> <span class="term-dim">— macOS / Linux</span></div>' +
-      '<div class="term-line term-dim">Escribe "help" para ver comandos disponibles.</div>' +
-      '<div class="term-line">&nbsp;</div>' +
-      '<div class="term-output" id="termOut_' + winId + '">' +
-        termLine('echo "Hola desde AI Desktop"', 'Hola desde AI Desktop') +
+    return '<div class="terminal-app terminal-real" id="termWrap_' + winId + '">' +
+      '<div class="term-topbar">' +
+        '<div class="term-topbar-left">' +
+          '<span class="term-dot"></span>' +
+          '<span style="font-size:12px;color:rgba(255,255,255,0.62);font-weight:600;">Terminal real</span>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;align-items:center;">' +
+          '<span id="termStatus_' + winId + '" style="font-size:11px;color:rgba(255,255,255,0.45);">Conectando...</span>' +
+          '<button class="btn-secondary" id="termReconnect_' + winId + '" style="height:26px;padding:0 10px;font-size:11px;">Reconectar</button>' +
+        '</div>' +
       '</div>' +
-      '<div class="term-input-row">' +
-        '<span class="term-prompt">ai@desktop</span><span class="term-dim">:</span><span class="term-path">~</span><span class="term-dim">$</span>' +
-        '<input class="term-input" id="termIn_' + winId + '" type="text" autocomplete="off" spellcheck="false" />' +
-      '</div>' +
+      '<div class="term-xterm" id="term_' + winId + '"></div>' +
     '</div>';
   }
-  function termLine(cmd, out) {
-    return '<div class="term-line"><span class="term-prompt">ai@desktop</span><span class="term-dim">:</span><span class="term-path">~</span><span class="term-dim">$</span> ' + escapeHtml(cmd) + '</div>' +
-      (out ? '<div class="term-line">' + escapeHtml(out) + '</div>' : '');
-  }
+
   function hydrateTerminal(winId) {
-    const input = document.getElementById('termIn_' + winId);
-    const out = document.getElementById('termOut_' + winId);
-    const wrap = document.getElementById('term_' + winId);
-    if (!input || !out) return;
-    const history = [];
-    let histIdx = -1;
-    const termState = {
-      cwd: '/home/ai',
-      fs: {
-        '/home/ai': ['Desktop/', 'Documents/', 'Downloads/', 'Notes.txt', 'Projects/', 'about.txt'],
-        '/home/ai/Desktop': [],
-        '/home/ai/Documents': [],
-        '/home/ai/Downloads': [],
-        '/home/ai/Projects': []
-      },
-      files: { '/home/ai/about.txt': 'AI Desktop ' + DESKTOP_VERSION }
-    };
+    const container = document.getElementById('term_' + winId);
+    const status = document.getElementById('termStatus_' + winId);
+    const reconnectBtn = document.getElementById('termReconnect_' + winId);
+    const wrap = document.getElementById('termWrap_' + winId);
+    if (!container) return;
 
-    const print = (html) => { out.insertAdjacentHTML('beforeend', html); wrap.scrollTop = wrap.scrollHeight; };
-    const run = (cmdRaw) => {
-      const cmd = cmdRaw.trim();
-      if (!cmd) return;
-      history.unshift(cmd);
-      histIdx = -1;
-      const parts = cmd.split(/\s+/);
-      const c = parts[0].toLowerCase();
-      let response = '';
-      const arg1 = parts[1] || '';
-      const rest = parts.slice(1).join(' ');
-      if (c === 'help') response = [
-        'Comandos disponibles:',
-        '  help                         Ver ayuda',
-        '  open <app>                   Abrir app',
-        '  apps                         Listar apps',
-        '  install <nombre> <url>       Instalar app web',
-        '  uninstall <id>               Desinstalar app',
-        '  notes                        Listar notas',
-        '  note <texto>                 Crear nota',
-        '  theme <nombre>               Tema (tahoe|sunset|graphite|monterey|sonoma|midnight)',
-        '  wallpaper <url>              Cambiar fondo',
-        '  accent <#hex>                Cambiar acento',
-        '  ls [ruta]                    Listar archivos',
-        '  pwd                          Ruta actual',
-        '  cd <ruta>                    Cambiar directorio',
-        '  cat <archivo>                Ver archivo',
-        '  touch <archivo>              Crear archivo',
-        '  mkdir <carpeta>              Crear carpeta',
-        '  rm <archivo>                 Eliminar archivo',
-        '  whoami / date / uname        Sistema',
-        '  neofetch                     Resumen',
-        '  history                      Historial',
-        '  clear                        Limpiar',
-        '  echo <texto>                 Imprimir'
-      ].join('\n');
-      else if (c === 'about') response = 'AI Desktop ' + DESKTOP_VERSION + ' — interfaz de escritorio para IA (macOS/Linux).';
-      else if (c === 'whoami') response = 'ai';
-      else if (c === 'date') response = new Date().toString();
-      else if (c === 'pwd') response = termState.cwd;
-      else if (c === 'cd') {
-        const target = arg1 || '/home/ai';
-        if (target === '~') termState.cwd = '/home/ai';
-        else if (target === '..') { const p = termState.cwd.split('/').filter(Boolean); p.pop(); termState.cwd = '/' + p.join('/') || '/'; }
-        else if (target.startsWith('/')) termState.cwd = target;
-        else termState.cwd = (termState.cwd.replace(/\/$/,'') + '/' + target);
-        response = '';
-      }
-      else if (c === 'ls') {
-        const dir = termState.fs[termState.cwd] || termState.fs['/home/ai'] || [];
-        response = dir.length ? dir.join('  ') : '(vacío)';
-      }
-      else if (c === 'cat') {
-        if (!arg1) response = 'Uso: cat <archivo>';
-        else if (arg1.toLowerCase() === 'notes.txt') response = loadNotes().map(n=>'- '+n.title).join('\n') || '(sin notas)';
-        else if (arg1 === 'about.txt') response = 'AI Desktop ' + DESKTOP_VERSION;
-        else response = termState.files[termState.cwd + '/' + arg1] ?? ('cat: ' + arg1 + ': No existe el archivo');
-      }
-      else if (c === 'touch') {
-        if (!arg1) response = 'Uso: touch <archivo>';
-        else { const dir = termState.fs[termState.cwd] || (termState.fs[termState.cwd]=[]); if(!dir.includes(arg1)) dir.push(arg1); termState.files[termState.cwd + '/' + arg1] = termState.files[termState.cwd + '/' + arg1] || ''; response = ''; }
-      }
-      else if (c === 'mkdir') {
-        if (!arg1) response = 'Uso: mkdir <carpeta>';
-        else { const dir = termState.fs[termState.cwd] || (termState.fs[termState.cwd]=[]); const n = arg1.replace(/\/$/,'') + '/'; if(!dir.includes(n)) dir.push(n); const p = termState.cwd.replace(/\/$/,'') + '/' + arg1.replace(/\/$/,''); termState.fs[p] = termState.fs[p] || []; response = ''; }
-      }
-      else if (c === 'rm') {
-        if (!arg1) response = 'Uso: rm <archivo>';
-        else { const dir = termState.fs[termState.cwd] || []; termState.fs[termState.cwd] = dir.filter(x=>x!==arg1); delete termState.files[termState.cwd + '/' + arg1]; response = ''; }
-      }
-      else if (c === 'uname') response = arg1 === '-a' ? 'AI-Desktop ' + DESKTOP_VERSION + ' Web ' + navigator.platform : 'AI-Desktop';
-      else if (c === 'echo') response = parts.slice(1).join(' ');
-      else if (c === 'history') response = history.slice().reverse().map((h,i)=> '  ' + (i+1) + '  ' + h).join('\n') || '(vacío)';
-      else if (c === 'neofetch') {
-        response = [
-          'ai@desktop',
-          '-----------',
-          'OS: AI Desktop ' + DESKTOP_VERSION,
-          'Host: Web Desktop (macOS/Linux)',
-          'Shell: ai-term',
-          'Apps: ' + Object.keys(APPS).length,
-          'Notes: ' + loadNotes().length,
-          'Windows: ' + windows.size,
-          'Live: ' + (liveState.active ? 'activo' : 'inactivo')
-        ].join('\n');
-      }
-      else if (c === 'clear') { out.innerHTML = ''; return; }
-      else if (c === 'apps') {
-        const list = Object.values(APPS).filter(a => a.id !== 'about');
-        response = list.map(a => (a.isCustom ? '* ' : '- ') + a.id + '  (' + a.name + ')' + (a.url ? '  ' + a.url : '')).join('\n');
-      }
-      else if (c === 'install') {
-        if (!arg1) response = 'Uso: install <nombre> <url>';
-        else { const res = installApp({ name: arg1, url: parts[2] || '' }); response = res.ok ? ('App instalada: ' + res.app.name + ' (id: ' + res.app.id + ')') : (res.error || 'Error'); }
-      }
-      else if (c === 'uninstall') {
-        if (!arg1) response = 'Uso: uninstall <id>';
-        else { const res = uninstallApp(arg1); response = res.ok ? 'App desinstalada: ' + arg1 : 'No se pudo desinstalar'; }
-      }
-      else if (c === 'notes') { response = loadNotes().map((n,i)=>(i+1)+'. '+n.title).join('\n') || '(sin notas)'; }
-      else if (c === 'note') { if (!rest) response = 'Uso: note <texto>'; else { const n = window.AIDesktop.createNote(rest); response = 'Nota creada: ' + n.title; } }
-      else if (c === 'theme') { const r = window.AIDesktop.setTheme(arg1.toLowerCase()); response = r.ok ? 'Tema aplicado: ' + arg1 : 'Uso: theme tahoe|sunset|graphite|monterey|sonoma|midnight'; }
-      else if (c === 'wallpaper') { if (!arg1) response = 'Uso: wallpaper <url>'; else { window.AIDesktop.setWallpaper(rest); response = 'Fondo aplicado.'; } }
-      else if (c === 'accent') { if (!arg1) response = 'Uso: accent <#hex>'; else { window.AIDesktop.setAccent(arg1); response = 'Acento aplicado.'; } }
-      else if (c === 'status' || c === 'state') { const s = window.AIDesktop.getState(); response = 'version=' + s.version + ' windows=' + s.windows.length + ' apps=' + s.installedApps.length + ' notes=' + s.notesCount; }
-      else if (c === 'open') {
-        const target = (arg1 || '').toLowerCase();
-        const map = { finder:'finder', safari:'safari', browser:'safari', notas:'notes', notes:'notes', terminal:'terminal', ajustes:'settings', settings:'settings', fotos:'photos', photos:'photos', mail:'mail', activity:'activity', actividad:'activity', monitor:'activity', launchpad:'launchpad', papelera:'trash', trash:'trash' };
-        if (map[target]) { openApp(map[target]); response = 'Abriendo ' + map[target] + '...'; }
-        else if (APPS[target]) { openApp(target); response = 'Abriendo ' + target + '...'; }
-        else { const found = Object.values(APPS).find(a => a.name.toLowerCase() === target || a.id.toLowerCase() === target); if (found) { openApp(found.id); response = 'Abriendo ' + found.name + '...'; } else response = 'No se encontró la app: ' + target; }
-      }
-      else response = 'comando no encontrado: ' + c + '  (escribe "help")';
-      print(termLine(cmd, response));
-    };
+    // Fallback if xterm not loaded
+    if (typeof Terminal === 'undefined') {
+      container.innerHTML = '<div style="padding:16px;color:#fff;font-family:ui-monospace,monospace;font-size:13px;">No se pudo cargar xterm.js. La terminal real requiere conexión al servidor local (server.py).</div>';
+      if (status) status.textContent = 'Sin xterm';
+      return;
+    }
 
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        run(input.value);
-        input.value = '';
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (history.length && histIdx < history.length - 1) { histIdx++; input.value = history[histIdx]; }
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (histIdx > 0) { histIdx--; input.value = history[histIdx]; }
-        else { histIdx = -1; input.value = ''; }
+    const term = new Terminal({
+      cursorBlink: true,
+      fontSize: 13,
+      lineHeight: 1.35,
+      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+      theme: {
+        background: '#111318',
+        foreground: '#e6edf3',
+        cursor: '#7ee787',
+        selectionBackground: 'rgba(79,140,255,0.35)',
+        black: '#484f58', red: '#ff7b72', green: '#7ee787', yellow: '#f2cc60', blue: '#79c0ff', magenta: '#d2a8ff', cyan: '#a5d6ff', white: '#e6edf3'
       }
     });
-    // focus input when clicking terminal
-    wrap.addEventListener('click', () => input.focus());
-    setTimeout(() => input.focus(), 50);
+    const fitAddon = (typeof FitAddon !== 'undefined' && FitAddon.FitAddon) ? new FitAddon.FitAddon() : null;
+    if (fitAddon) term.loadAddon(fitAddon);
+    term.open(container);
+    try { fitAddon && fitAddon.fit(); } catch {}
+
+    let ws = null;
+    let closedManually = false;
+
+    function connect() {
+      closedManually = false;
+      if (status) status.textContent = 'Conectando...';
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      const url = proto + '://' + location.host + '/ws/terminal';
+      try {
+        ws = new WebSocket(url);
+      } catch (e) {
+        if (status) status.textContent = 'Error';
+        term.write('\r\n[Error conectando a terminal real]\r\n');
+        return;
+      }
+      ws.onopen = () => {
+        if (status) status.textContent = 'Conectada (real)';
+        try { fitAddon && fitAddon.fit(); } catch {}
+        sendResize();
+        term.focus();
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'output') term.write(msg.data || '');
+        } catch {
+          term.write(String(ev.data || ''));
+        }
+      };
+      ws.onclose = () => {
+        if (status) status.textContent = closedManually ? 'Desconectada' : 'Desconectada (reconecta)';
+        if (!closedManually) term.write('\r\n[Terminal desconectada]\r\n');
+      };
+      ws.onerror = () => { if (status) status.textContent = 'Error de conexión'; };
+    }
+
+    function sendResize() {
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }));
+      }
+    }
+
+    term.onData((data) => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'input', data }));
+    });
+
+    if (reconnectBtn) reconnectBtn.addEventListener('click', () => {
+      try { closedManually = true; ws && ws.close(); } catch {}
+      term.write('\r\n[Reconectando...]\r\n');
+      connect();
+    });
+
+    // fit on resize
+    const ro = new ResizeObserver(() => { try { fitAddon && fitAddon.fit(); sendResize(); } catch {} });
+    ro.observe(container);
+    window.addEventListener('resize', () => { try { fitAddon && fitAddon.fit(); sendResize(); } catch {} });
+
+    // focus on click
+    wrap && wrap.addEventListener('click', () => term.focus());
+
+    connect();
+
+    // cleanup hook
+    const winEl = getWindowEl(winId);
+    if (winEl) winEl._termCleanup = () => { try { closedManually = true; ws && ws.close(); } catch {} try { term.dispose(); } catch {} try { ro.disconnect(); } catch {} };
   }
 
-  // Finder
+  // Finder (REAL filesystem)
+  let systemInfoCache = null;
+  async function fetchSystemInfo() {
+    try {
+      const r = await fetch('/api/system');
+      systemInfoCache = await r.json();
+      return systemInfoCache;
+    } catch {
+      return systemInfoCache || { ok:false, user:'ai', home:'/home/ai', platform:'Linux', hostname:'ai-desktop' };
+    }
+  }
+  async function fetchFiles(path) {
+    try {
+      const r = await fetch('/api/files?path=' + encodeURIComponent(path || ''));
+      return await r.json();
+    } catch (e) {
+      return { ok:false, error:String(e), items:[], path: path || '' };
+    }
+  }
+
+  function fileIcon(name, isDir) {
+    if (isDir) return ICONS.folder;
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    if (['png','jpg','jpeg','gif','webp','svg'].includes(ext)) return ICONS.photos;
+    if (['txt','md','js','ts','py','json','html','css','sh'].includes(ext)) return ICONS.notes;
+    return ICONS.hd;
+  }
+
   function renderFinder() {
-    const files = [
-      { name: 'Proyectos', icon: ICONS.folder },
-      { name: 'Documentos', icon: ICONS.folder },
-      { name: 'Imágenes', icon: ICONS.folder },
-      { name: 'Notas.txt', icon: ICONS.notes },
-      { name: 'AI Desktop', icon: ICONS.hd }
-    ];
-    const grid = files.map(f =>
-      '<div class="finder-file">' +
-        '<div class="finder-file-icon">' + f.icon + '</div>' +
-        '<div class="finder-file-name">' + escapeHtml(f.name) + '</div>' +
-      '</div>'
-    ).join('');
-    return '<div class="finder-app">' +
+    return '<div class="finder-app" data-finder-path="">' +
       '<aside class="finder-sidebar">' +
         '<div class="finder-side-label">Favoritos</div>' +
-        '<div class="finder-side-item active"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span><span>Inicio</span></div>' +
-        '<div class="finder-side-item"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span>Escritorio</span></div>' +
-        '<div class="finder-side-item"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><span>Documentos</span></div>' +
-        '<div class="finder-side-item"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 19h14"/></svg></span><span>Descargas</span></div>' +
+        '<button class="finder-side-item active" data-finder-nav="~"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span><span>Inicio</span></button>' +
+        '<button class="finder-side-item" data-finder-nav="~/Desktop"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span>Escritorio</span></button>' +
+        '<button class="finder-side-item" data-finder-nav="~/Documents"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><span>Documentos</span></button>' +
+        '<button class="finder-side-item" data-finder-nav="~/Downloads"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 19h14"/></svg></span><span>Descargas</span></button>' +
         '<div class="finder-side-label">Ubicaciones</div>' +
-        '<div class="finder-side-item"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7.5C4 5.6 7.6 4 12 4s8 1.6 8 3.5S16.4 11 12 11 4 9.4 4 7.5Z"/><path d="M4 7.5V12c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V7.5"/></svg></span><span>AI Disk</span></div>' +
+        '<button class="finder-side-item" data-finder-nav="/"><span class="finder-side-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7.5C4 5.6 7.6 4 12 4s8 1.6 8 3.5S16.4 11 12 11 4 9.4 4 7.5Z"/><path d="M4 7.5V12c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V7.5"/></svg></span><span>Disco</span></button>' +
       '</aside>' +
       '<div class="finder-main">' +
-        '<div class="finder-toolbar"><span>Inicio</span><span class="finder-toolbar-path">/home/ai</span></div>' +
-        '<div class="finder-grid">' + grid + '</div>' +
+        '<div class="finder-toolbar"><span id="finderTitle">Inicio</span><span class="finder-toolbar-path" id="finderPath">~</span></div>' +
+        '<div class="finder-grid" id="finderGrid"><div style="padding:18px;color:rgba(255,255,255,0.6);font-size:13px;">Cargando archivos reales...</div></div>' +
       '</div>' +
     '</div>';
+  }
+
+  async function hydrateFinder(winId) {
+    const win = getWindowEl(winId);
+    if (!win) return;
+    const grid = win.querySelector('#finderGrid');
+    const pathEl = win.querySelector('#finderPath');
+    const titleEl = win.querySelector('#finderTitle');
+    let currentPath = systemInfoCache?.home || '';
+
+    async function load(path, label) {
+      if (grid) grid.innerHTML = '<div style="padding:18px;color:rgba(255,255,255,0.6);font-size:13px;">Cargando...</div>';
+      const res = await fetchFiles(path);
+      currentPath = res.path || path;
+      if (pathEl) pathEl.textContent = res.path || path;
+      if (titleEl) titleEl.textContent = label || (res.path ? res.path.split('/').filter(Boolean).pop() || 'Disco' : 'Inicio');
+      if (!res.ok) {
+        if (grid) grid.innerHTML = '<div style="padding:18px;color:#ff8a84;font-size:13px;">No se pudo leer: ' + escapeHtml(res.error || 'error') + '</div>';
+        return;
+      }
+      const items = (res.items || []).filter(i => !i.hidden);
+      if (!items.length) {
+        if (grid) grid.innerHTML = '<div style="padding:18px;color:rgba(255,255,255,0.55);font-size:13px;">Carpeta vacía.</div>';
+        return;
+      }
+      grid.innerHTML = items.map(item =>
+        '<button class="finder-file" data-finder-open="' + escapeHtml(item.path) + '" data-finder-isdir="' + (item.isDir ? '1' : '0') + '">' +
+          '<div class="finder-file-icon">' + fileIcon(item.name, item.isDir) + '</div>' +
+          '<div class="finder-file-name">' + escapeHtml(item.name) + '</div>' +
+        '</button>'
+      ).join('');
+    }
+
+    win.addEventListener('click', (e) => {
+      const nav = e.target.closest('[data-finder-nav]');
+      if (nav) {
+        $$('.finder-side-item', win).forEach(x => x.classList.toggle('active', x === nav));
+        const target = nav.dataset.finderNav;
+        load(target === '~' ? (systemInfoCache?.home || '~') : target, nav.textContent.trim());
+        return;
+      }
+      const file = e.target.closest('[data-finder-open]');
+      if (file) {
+        const p = file.dataset.finderOpen;
+        const isDir = file.dataset.finderIsdir === '1';
+        if (isDir) load(p);
+        else openFileInWindow(p);
+      }
+    });
+
+    if (!systemInfoCache) await fetchSystemInfo();
+    await load(systemInfoCache?.home || '~', 'Inicio');
+  }
+
+  async function openFileInWindow(path) {
+    const name = path.split('/').filter(Boolean).pop() || 'Archivo';
+    const id = uid();
+    const layer = $('#windowsLayer');
+    const el = document.createElement('section');
+    el.className = 'window opening';
+    el.dataset.winId = id;
+    el.dataset.appId = 'fileviewer';
+    const x = 120 + (windows.size%6)*26, y = 50 + (windows.size%6)*26;
+    el.style.left = x+'px'; el.style.top = y+'px'; el.style.width='760px'; el.style.height='520px'; el.style.zIndex = ++zCounter;
+    el.innerHTML = '<div class="window-titlebar" data-drag-handle="1"><div class="traffic-lights"><button class="tl-btn tl-close" data-win-action="close" aria-label="Cerrar"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3 3 9" stroke="#4a0000" stroke-width="1.4" stroke-linecap="round"/></svg></button><button class="tl-btn tl-min" data-win-action="minimize" aria-label="Minimizar"><svg viewBox="0 0 12 12"><path d="M2.5 6h7" stroke="#5a3a00" stroke-width="1.4" stroke-linecap="round"/></svg></button><button class="tl-btn tl-max" data-win-action="maximize" aria-label="Maximizar"><svg viewBox="0 0 12 12"><path d="M3 4.5h4.5V9H3zM4.5 3H9v4.5" fill="none" stroke="#0a3a10" stroke-width="1.1"/></svg></button></div><div class="window-title">' + escapeHtml(name) + '</div></div>' +
+      '<div class="window-body" style="padding:0;background:#111318;"><pre id="fileview_' + id + '" style="margin:0;padding:18px;color:#e6edf3;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">Cargando...</pre></div>';
+    layer.appendChild(el);
+    windows.set(id, { id, appId:'fileviewer', minimized:false, maximized:false, prevRect:null });
+    bindWindowEvents(el, id);
+    setActiveWindow(id);
+    renderDock();
+    requestAnimationFrame(() => el.classList.remove('opening'));
+    try {
+      const r = await fetch('/api/read?path=' + encodeURIComponent(path));
+      const data = await r.json();
+      const pre = document.getElementById('fileview_' + id);
+      if (pre) pre.textContent = data.ok ? data.content : ('Error: ' + (data.error || 'No se pudo leer'));
+    } catch (e) {
+      const pre = document.getElementById('fileview_' + id);
+      if (pre) pre.textContent = 'Error: ' + e;
+    }
   }
 
   // Browser
@@ -1808,18 +1860,20 @@
 
   // About
   function renderAbout() {
+    const sys = systemInfoCache || {};
     return '<div class="about-app">' +
       '<div class="about-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C3.31 15.8 3.95 8.79 8.86 8.53c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.98-2.34 4.86zM12.03 8.3c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg></div>' +
       '<h2>AI Desktop</h2>' +
-      '<p class="about-ver">Versión 1.0</p>' +
-      '<p class="about-desc">Un escritorio web ligero para que tu asistente de IA tenga su propio espacio. Funciona en macOS y Linux.</p>' +
+      '<p class="about-ver">Versión ' + DESKTOP_VERSION + '</p>' +
+      '<p class="about-desc">Interfaz de escritorio para IA. Conectada al sistema real de esta computadora.</p>' +
       '<div class="about-specs">' +
-        '<div class="about-spec-k">Motor</div><div class="about-spec-v">HTML / CSS / JS</div>' +
-        '<div class="about-spec-k">Plataforma</div><div class="about-spec-v">macOS + Linux</div>' +
-        '<div class="about-spec-k">Fondos</div><div class="about-spec-v">Personalizables</div>' +
-        '<div class="about-spec-k">Iconos</div><div class="about-spec-v">Apps reales (SVG)</div>' +
+        '<div class="about-spec-k">Usuario</div><div class="about-spec-v">' + escapeHtml(sys.user || '—') + '</div>' +
+        '<div class="about-spec-k">Host</div><div class="about-spec-v">' + escapeHtml(sys.hostname || '—') + '</div>' +
+        '<div class="about-spec-k">Sistema</div><div class="about-spec-v">' + escapeHtml(sys.platform || '—') + '</div>' +
+        '<div class="about-spec-k">Home</div><div class="about-spec-v">' + escapeHtml(sys.home || '—') + '</div>' +
+        '<div class="about-spec-k">Shell</div><div class="about-spec-v">' + escapeHtml(sys.shell || '—') + '</div>' +
       '</div>' +
-      '<div class="about-foot">Hecho para Muse / AI Assistants</div>' +
+      '<div class="about-foot">AI Desktop UI</div>' +
     '</div>';
   }
 
@@ -1985,25 +2039,32 @@
     });
   }
 
-  // Actividad (monitor simple, útil para IA)
+  // Actividad (monitor real del sistema)
   function renderActivity() {
     const notes = loadNotes().length;
     const apps = loadInstalledApps().length;
     const wins = windows.size;
     const st = getStorageInfo();
     const mem = (performance && performance.memory) ? Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) + ' MB' : 'N/D';
+    const sys = systemInfoCache;
+    const diskUsed = sys?.disk ? fmtBytes(sys.disk.used) : '—';
+    const diskTotal = sys?.disk ? fmtBytes(sys.disk.total) : '—';
+    const diskFree = sys?.disk ? fmtBytes(sys.disk.free) : '—';
     return '<div style="height:100%;min-height:320px;padding:20px 22px;background:linear-gradient(180deg,rgba(76,217,100,0.08),transparent 40%);">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;">' +
-        '<div><h2 style="margin:0;font-size:22px;color:#fff;">Monitor de actividad</h2><p style="margin:4px 0 0;font-size:13px;color:rgba(255,255,255,0.58);">Estado del escritorio y recursos locales.</p></div>' +
+        '<div><h2 style="margin:0;font-size:22px;color:#fff;">Monitor de actividad</h2><p style="margin:0;margin-top:4px;font-size:13px;color:rgba(255,255,255,0.58);">Datos reales del sistema.</p></div>' +
         '<div style="width:46px;height:46px;">' + ICONS.activity + '</div>' +
       '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">' +
-        statCard('Ventanas abiertas', String(wins), '#4f8cff') +
+        statCard('Usuario', sys?.user || '—', '#4f8cff') +
+        statCard('Host', sys?.hostname || '—', '#64d2ff') +
+        statCard('Sistema', sys?.platform || '—', '#34c759') +
+        statCard('Disco usado', diskUsed + ' / ' + diskTotal, '#af52de') +
+        statCard('Disco libre', diskFree, '#ff9f0a') +
+        statCard('Ventanas abiertas', String(wins), '#7c8cff') +
         statCard('Apps instaladas', String(apps), '#34c759') +
         statCard('Notas', String(notes), '#ffcc00') +
-        statCard('Almacenamiento local', fmtBytes(st.total), '#af52de') +
-        statCard('Memoria JS (aprox.)', mem, '#64d2ff') +
-        statCard('Versión', '1.1.0', '#ff9f0a') +
+        statCard('Versión escritorio', DESKTOP_VERSION, '#ff9f0a') +
       '</div>' +
       '<div style="margin-top:18px;padding:16px;border-radius:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);">' +
         '<div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:10px;">Aplicaciones en ejecución</div>' +
@@ -2011,6 +2072,7 @@
       '</div>' +
     '</div>';
   }
+
   function statCard(label, value, color) {
     return '<div style="padding:16px;border-radius:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);">' +
       '<div style="font-size:12px;color:rgba(255,255,255,0.56);margin-bottom:8px;">' + escapeHtml(label) + '</div>' +
@@ -2668,6 +2730,7 @@
     loadWallpaper();
     registerInstalledApps();
     initLiveChannel();
+    fetchSystemInfo().then(() => { /* refresh activity/finder if open */ });
     // restore installed apps desktop icons
     for (const app of loadInstalledApps()) { addDesktopIconForApp(app.id); }
     // clean stale dock entries

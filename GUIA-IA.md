@@ -12,7 +12,7 @@ Esta guía explica cómo usar AI Desktop. El escritorio es solo **interfaz visua
 - **Notas**: crear, editar y eliminar notas. Se guardan localmente.
 - **Mail**: bandeja local con conectores/mensajes (útil para registrar avisos o conectores de IA).
 - **Actividad**: monitor del estado del escritorio (ventanas, apps, almacenamiento).
-- **Terminal**: comandos del escritorio.
+- **Terminal**: terminal real del sistema (PTY). Ejecuta comandos reales de Linux/macOS.
 - **Ajustes**: configurar fondo, apariencia, temas, dock, apps, almacenamiento y actualizaciones.
 
 ## Menús contextuales
@@ -69,7 +69,9 @@ AIDesktop.setSetting("dockSize","large");
 AIDesktop.getState();
 ```
 
-## Terminal (comandos)
+## Terminal
+
+La terminal es real (conectada al shell del sistema). Puedes ejecutar comandos reales, instalar paquetes, correr scripts, etc.
 
 - `help`
 - `open <app>` (ej: `open notes`, `open settings`, `open launchpad`)
